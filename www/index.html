@@ -56,36 +56,69 @@
     background: var(--c-rule); color: #fff; font-size: 0.68rem; font-weight: 800;
     padding: 2px 6px; border-radius: 4px; flex-shrink: 0;
   }
-  .player-bar {
-    width: 100%; max-width: 520px; padding: 8px 12px;
-    display: flex; flex-direction: column; gap: 4px;
-    background: var(--panel); border-bottom: 1px solid var(--border);
+  .coord { position: absolute; font-size: 9px; font-weight: 700; opacity: 0.7; pointer-events: none; }
+  .coord.rank { top: 2px; left: 3px; }
+  .coord.file { bottom: 1px; right: 3px; }
+  .sq.light .coord { color: #556b2f; }
+  .sq.dark .coord { color: #ebecd0; }
+  .piece {
+    z-index: 3; line-height: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; position: relative;
   }
-  .player-bar.bottom { border-top: 1px solid var(--border); border-bottom: none; }
-  .p-top { display: flex; justify-content: space-between; align-items: center; }
-  .p-name { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-  .turn-pill {
-    font-size: 0.7rem; padding: 2px 7px; border-radius: 999px;
-    background: #2e7d32; color: #fff; display: none;
+  .piece.w { color: #ffffff; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+  .piece.b { color: #181a20; text-shadow: 0 0 2px rgba(255,255,255,0.68); }
+  .piece-tag {
+    position: absolute; bottom: -3px; font-size: 8px; font-weight: 800;
+    background: rgba(0,0,0,0.8); color: #ffd54f; padding: 0 3px; border-radius: 3px;
   }
-  .player-bar.active .turn-pill { display: inline-block; }
-  .cap-row {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 2px;
-    min-height: 20px; font-size: 0.86rem; color: #d1d5db;
+  .owned-cards {
+    display: flex; flex-direction: column; gap: 5px; margin-top: 4px;
   }
-  .adv-badge {
-    font-size: 0.74rem; font-weight: 700; color: #81c784;
-    background: rgba(129, 199, 132, 0.16); padding: 1px 6px; border-radius: 4px; margin-left: 4px;
+  .owned-card {
+    background: var(--panel-2); border: 1.5px solid var(--border);
+    border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px;
   }
-  .aug-strip { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
-  .aug-chip {
-    font-size: 0.72rem; padding: 3px 7px; border-radius: 6px;
-    background: var(--panel-2); border: 1px solid var(--border);
-    display: flex; align-items: center; gap: 4px;
+  .owned-card.active-card { border-color: #60a5fa; background: rgba(59, 130, 246, 0.16); cursor: pointer; }
+  .owned-card.locked { opacity: 0.55; border-style: dashed; }
+  .owned-card.used { opacity: 0.38; text-decoration: line-through; }
+  .oc-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 800; }
+  .oc-desc { font-size: 0.72rem; color: #cbd5e1; line-height: 1.35; }
+  .status-bar {
+    width: 100%; max-width: 520px; padding: 6px 12px;
+    font-size: 0.78rem; color: var(--muted); background: var(--panel);
+    display: flex; justify-content: space-between; align-items: center;
   }
-  .aug-chip.active-card { border-color: #60a5fa; background: rgba(59, 130, 246, 0.2); cursor: pointer; }
-  .aug-chip.locked { opacity: 0.5; border-style: dashed; }
-  .aug-chip.used { opacity: 0.35; text-decoration: line-through; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+    display: none; justify-content: center; align-items: center;
+    z-index: 50; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 460px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    max-height: 88vh; overflow-y: auto;
+  }
+  .modal h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  .draft-cards { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+  .card-item {
+    background: var(--panel-2); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 11px 12px; cursor: pointer; text-align: left;
+  }
+  .card-item:active { transform: scale(0.98); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .card-title { font-weight: 800; font-size: 0.95rem; }
+  .badges { display: flex; gap: 4px; }
+  .badge { font-size: 0.66rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: #333; color: #fff; }
+  .rarity-COMMON { border-color: var(--c-common); } .rarity-COMMON .b-rar { background: var(--c-common); color: #111; }
+  .rarity-RARE { border-color: var(--c-rare); } .rarity-RARE .b-rar { background: var(--c-rare); color: #111; }
+  .rarity-EPIC { border-color: var(--c-epic); } .rarity-EPIC .b-rar { background: var(--c-epic); }
+  .rarity-LEGEND { border-color: var(--c-legend); } .rarity-LEGEND .b-rar { background: var(--c-legend); color: #111; }
+  .rarity-RULE { border-color: var(--c-rule); } .rarity-RULE .b-rar { background: var(--c-rule); color: #fff; }
+  .card-desc { font-size: 0.8rem; color: #d5dbe7; line-height: 1.4; }
+  .modal-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+</style>
+</head>
   #board-wrap {
     width: 100%; max-width: 520px; aspect-ratio: 1 / 1;
     padding: 6px; display: flex; justify-content: center; align-items: center;
@@ -170,11 +203,10 @@
 <header>
   <div>
     <h1>♟ Augment Chess</h1>
-    <div class="sub-tag">원작 최종판 · 킹 포획 승리 · 무승부 폐지</div>
+    <div class="sub-tag">증강 체스 · 킹 포획 승리 · 무승부 폐지</div>
   </div>
   <div class="mode-btns">
-    <button id="btn-ai" class="primary" onclick="startGame('ai')">AI 대전</button>
-    <button id="btn-pvp" onclick="startGame('pvp')">2인 대전</button>
+    <button onclick="openModeSelect()">모드 선택</button>
   </div>
 </header>
 <div id="rule-banner" class="rule-banner">
@@ -186,7 +218,7 @@
     <div class="p-name">⚫ Black <span class="turn-pill">진행 중</span></div>
     <div class="cap-row" id="cap-b"></div>
   </div>
-  <div class="aug-strip" id="aug-b"></div>
+  <div class="owned-cards" id="aug-b"></div>
 </div>
 <div id="board-wrap"><div id="board"></div></div>
 <div id="bar-w" class="player-bar bottom">
@@ -194,12 +226,24 @@
     <div class="p-name">⚪ White <span class="turn-pill">내 턴</span></div>
     <div class="cap-row" id="cap-w"></div>
   </div>
-  <div class="aug-strip" id="aug-w"></div>
+  <div class="owned-cards" id="aug-w"></div>
 </div>
 <div class="status-bar">
   <span id="status-msg">게임을 시작하세요.</span>
   <span id="ply-info">0수</span>
 </div>
+
+<div id="mode-modal" class="modal-bg open">
+  <div class="modal" style="text-align:center;">
+    <h2>♟ Augment Chess</h2>
+    <p class="sub-tag" style="margin-bottom:14px;">플레이할 대전 모드를 선택하세요.</p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button class="primary" style="padding:12px; font-size:0.95rem;" onclick="startGame('ai')">🤖 AI 대전 (vs 컴퓨터)</button>
+      <button style="padding:12px; font-size:0.95rem;" onclick="startGame('pvp')">👥 로컬 2인 대전 (한 기기에서 교대)</button>
+    </div>
+  </div>
+</div>
+
 <div id="draft-modal" class="modal-bg">
   <div class="modal">
     <h2 id="draft-title">증강 선택</h2>
@@ -215,7 +259,7 @@
   <div class="modal" style="text-align:center;">
     <h2 id="end-title">게임 종료</h2>
     <p id="end-reason" style="color:var(--muted); font-size:0.9rem;"></p>
-    <button class="primary" style="width:100%; padding:10px;" onclick="startGame(game.mode)">다시 하기</button>
+    <button class="primary" style="width:100%; padding:10px;" onclick="openModeSelect()">모드 선택으로 돌아가기</button>
   </div>
 </div>
 <script>
@@ -375,7 +419,16 @@ function createEmptyBoard() {
   return Array.from({ length: 8 }, () => Array(8).fill(null));
 }
 
+function openModeSelect() {
+  document.getElementById('end-modal').classList.remove('open');
+  document.getElementById('draft-modal').classList.remove('open');
+  document.getElementById('mode-modal').classList.add('open');
+}
+
 function startGame(mode = 'ai') {
+  document.getElementById('mode-modal').classList.remove('open');
+  document.getElementById('end-modal').classList.remove('open');
+
   const b = createEmptyBoard();
   const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
   for (let c = 0; c < 8; c++) {
@@ -384,10 +437,6 @@ function startGame(mode = 'ai') {
     b[6][c] = { type: 'P', color: 'w', moved: false, frozen: 0 };
     b[7][c] = { type: back[c], color: 'w', moved: false, frozen: 0 };
   }
-
-  const rulePool = AUGMENTS.filter(a => a.cat === 'RULE');
-  const activeRule = Math.random() < 0.45 ? rulePool[Math.floor(Math.random() * rulePool.length)] : null;
-  const startRerolls = activeRule && activeRule.id === 'rl_dicegod' ? 3 : 1;
 
   game = {
     mode,
@@ -401,8 +450,8 @@ function startGame(mode = 'ai') {
     lastMove: null,
     captured: { w: [], b: [] },
     augments: { w: [], b: [] },
-    rerolls: { w: startRerolls, b: startRerolls },
-    rule: activeRule,
+    rerolls: { w: 1, b: 1 },
+    rule: null,
     pawnDirFlipped: false,
     socialismTurns: 0,
     zugzwangFor: null,
@@ -412,17 +461,20 @@ function startGame(mode = 'ai') {
     over: false
   };
 
-  document.getElementById('end-modal').classList.remove('open');
-  const rb = document.getElementById('rule-banner');
-  if (activeRule) {
-    rb.style.display = 'flex';
-    document.getElementById('rule-text').textContent = `[${activeRule.name}] ${activeRule.desc}`;
-  } else {
-    rb.style.display = 'none';
-  }
-
+  document.getElementById('rule-banner').style.display = 'none';
   render();
   openDraft('w', 'OPENING');
+}
+
+function applyRuleCard(card) {
+  game.rule = card;
+  const rb = document.getElementById('rule-banner');
+  rb.style.display = 'flex';
+  document.getElementById('rule-text').textContent = `[${card.name}] ${card.desc}`;
+  if (card.id === 'rl_dicegod') {
+    game.rerolls.w += 2;
+    game.rerolls.b += 2;
+  }
 }
 
 function inBounds(r, c) {
@@ -1605,7 +1657,7 @@ function aiTurn() {
   const chosen = allMoves[0];
   executeMove(chosen.fr, chosen.fc, chosen.move);
 }
-function calcMaterial(color) {
+  function calcMaterial(color) {
   let sum = 0;
   for (let r = 0; r < 8; r++)
     for (let c = 0; c < 8; c++)
@@ -1627,6 +1679,7 @@ function endGame(winner, reason) {
 }
 
 function render() {
+  if (!game) return;
   const boardEl = document.getElementById('board');
   boardEl.innerHTML = '';
   const files = ['a','b','c','d','e','f','g','h'];
@@ -1684,13 +1737,21 @@ function render() {
     const augEl = document.getElementById(`aug-${col}`);
     augEl.innerHTML = '';
     game.augments[col].forEach(a => {
-      const chip = document.createElement('div');
+      const card = document.createElement('div');
       const isAct = a.type === 'ACTIVE' && a.unlocked && !a.used && game.turn === col && !(game.mode === 'ai' && col === 'b');
-      chip.className = `aug-chip ${isAct ? 'active-card' : ''} ${!a.unlocked ? 'locked' : ''} ${a.used ? 'used' : ''}`;
-      chip.textContent = `${a.type === 'ACTIVE' ? '⚡' : '🔹'} ${a.name}${!a.unlocked ? ' (대기)' : ''}`;
-      chip.title = a.desc;
-      if (isAct) chip.onclick = () => triggerActiveAugment(col, a);
-      augEl.appendChild(chip);
+      card.className = `owned-card rarity-${a.rar} ${isAct ? 'active-card' : ''} ${!a.unlocked ? 'locked' : ''} ${a.used ? 'used' : ''}`;
+      card.innerHTML = `
+        <div class="oc-top">
+          <span>${a.type === 'ACTIVE' ? '⚡' : a.type === 'RULE' ? '📜' : '🔹'} ${a.name}${!a.unlocked ? ' (다음 턴 활성)' : a.used ? ' (사용 완료)' : ''}</span>
+          <div class="badges">
+            <span class="badge">${a.cat}</span>
+            <span class="badge b-rar">${a.rar}</span>
+          </div>
+        </div>
+        <div class="oc-desc">${a.desc}</div>
+      `;
+      if (isAct) card.onclick = () => triggerActiveAugment(col, a);
+      augEl.appendChild(card);
     });
   });
 
@@ -1700,7 +1761,7 @@ function render() {
   }
 }
 
-window.onload = () => startGame('ai');
+window.onload = () => openModeSelect();
 </script>
 </body>
 </html>
