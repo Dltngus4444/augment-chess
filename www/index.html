@@ -220,21 +220,18 @@
 </div>
 <script>
 const PIECE_META = {
-  // 기본 기물
   K:  { name: '킹', val: 0, w: '♔', b: '♚', tag: '' },
   Q:  { name: '퀸', val: 9, w: '♕', b: '♛', tag: '' },
   R:  { name: '룩', val: 5, w: '♖', b: '♜', tag: '' },
   B:  { name: '비숍', val: 3, w: '♗', b: '♝', tag: '' },
   N:  { name: '나이트', val: 3, w: '♘', b: '♞', tag: '' },
   P:  { name: '폰', val: 1, w: '♙', b: '♟', tag: '' },
-  // 변형 폰 계열
   BP: { name: '베롤리나 폰', val: 1, w: '♙', b: '♟', tag: '베' },
   FN: { name: '광신도', val: 1, w: '♙', b: '♟', tag: '광' },
   SQ: { name: '종자', val: 1, w: '♙', b: '♟', tag: '종' },
   SP: { name: '병사', val: 1, w: '♙', b: '♟', tag: '병' },
   SH: { name: '방패병', val: 1, w: '♙', b: '♟', tag: '방' },
   PR: { name: '프린스', val: 3, w: '♔', b: '♚', tag: '왕' },
-  // 도약 / 단거리 계열
   AL: { name: '알필', val: 1, w: '♗', b: '♝', tag: '알' },
   FR: { name: '페르즈', val: 1, w: '♕', b: '♛', tag: '페' },
   WZ: { name: '와지르', val: 1, w: '♖', b: '♜', tag: '와' },
@@ -246,7 +243,6 @@ const PIECE_META = {
   CN: { name: '켄타우로스', val: 5, w: '♘', b: '♞', tag: '켄' },
   GD: { name: '근위병', val: 2, w: '♖', b: '♜', tag: '근' },
   BR: { name: '공성추', val: 5, w: '♖', b: '♜', tag: '추' },
-  // 복합 / 장거리 변형 기물
   WM: { name: '풍차', val: 4, w: '♖', b: '♜', tag: '풍' },
   DG: { name: '드래곤', val: 5, w: '♘', b: '♞', tag: '용' },
   NR: { name: '나이트라이더', val: 6, w: '♘', b: '♞', tag: '나R' },
@@ -255,7 +251,6 @@ const PIECE_META = {
   AM: { name: '아마존', val: 13, w: '♕', b: '♛', tag: '마' },
   GH: { name: '구행', val: 20, w: '♕', b: '♛', tag: '구' },
   OM: { name: '오메가', val: 10, w: '♕', b: '♛', tag: '오' },
-  // 특수 기물 (포병/그래플러/암살자/사제/엄폐물 등)
   CN2:{ name: '대포', val: 5, w: '♖', b: '♜', tag: '포' },
   VA: { name: '포', val: 4, w: '♗', b: '♝', tag: '바' },
   GP: { name: '그래플러', val: 4, w: '♘', b: '♞', tag: '그' },
@@ -265,8 +260,8 @@ const PIECE_META = {
   MK: { name: '몽크', val: 4, w: '♗', b: '♝', tag: '몽' },
   WL: { name: '엄폐물', val: 0, w: '▣', b: '▣', tag: '벽' }
 };
+
 const AUGMENTS = [
-  // ================= OPENING =================
   { id: 'op_squire', name: '견습 기사단', cat: 'OPENING', rar: 'COMMON', type: 'PASSIVE', desc: '획득 시 양 끝 두 파일의 아군 폰이 기물을 잡으면 나이트가 되는 종자로 바뀝니다.' },
   { id: 'op_guard', name: '근위병', cat: 'OPENING', rar: 'COMMON', type: 'PASSIVE', desc: '아군 킹 파일의 폰이 잡히지 않는 엄폐물 판정의 근위병으로 바뀝니다.' },
   { id: 'op_berolina', name: '전환', cat: 'OPENING', rar: 'COMMON', type: 'PASSIVE', desc: '모든 아군 폰이 대각선 전진 및 수직 공격을 하는 베롤리나 폰이 됩니다.' },
@@ -294,7 +289,6 @@ const AUGMENTS = [
   { id: 'op_nightrider', name: '나이트라이더', cat: 'OPENING', rar: 'EPIC', type: 'PASSIVE', desc: '아군 모든 나이트가 나이트 방향으로 끝까지 연속 도약하는 나이트라이더가 됩니다.' },
   { id: 'op_horde', name: '호드', cat: 'OPENING', rar: 'LEGEND', type: 'PASSIVE', desc: '아군 3~4랭크의 모든 빈 칸에 폰을 가득 채워 소환합니다.' },
   { id: 'op_omega_start', name: '오메가 체스', cat: 'OPENING', rar: 'LEGEND', type: 'PASSIVE', desc: '아군 양쪽 룩을 비숍+다바바 행마의 오메가로 진화시킵니다.' },
-  // ================= MIDDLE (1부) =================
   { id: 'md_windmill', name: '풍차', cat: 'MIDDLE', rar: 'COMMON', type: 'ACTIVE', desc: '아군 비숍과 룩을 하나씩 선택해 룩+대각 1칸 행마의 풍차로 바꿉니다.' },
   { id: 'md_ram', name: '공성추', cat: 'MIDDLE', rar: 'COMMON', type: 'ACTIVE', desc: '아군 마이너 피스 하나를 상하좌우 최대 2칸 이동하는 공성추로 바꿉니다.' },
   { id: 'md_dragon', name: '드래곤', cat: 'MIDDLE', rar: 'COMMON', type: 'ACTIVE', desc: '아군 룩 하나를 나이트 행마 및 아군 기물과 위치 교환이 가능한 드래곤으로 바꿉니다.' },
@@ -314,8 +308,6 @@ const AUGMENTS = [
   { id: 'md_socialism', name: '사회주의', cat: 'MIDDLE', rar: 'RARE', type: 'PASSIVE', desc: '다음 내 턴 동안 양측 킹을 제외한 모든 기물이 폰처럼만 이동합니다.' },
   { id: 'md_freeze', name: '빙결', cat: 'MIDDLE', rar: 'RARE', type: 'ACTIVE', desc: '상대 기물 하나를 선택해 2수 동안 이동과 공격이 불가능하게 얼립니다.' },
   { id: 'md_spy', name: '스파이', cat: 'MIDDLE', rar: 'RARE', type: 'ACTIVE', desc: '상대 폰 하나를 선택해 아군 소속 폰으로 전향시킵니다.' },
-
-  // ================= MIDDLE (2부) =================
   { id: 'md_grappler', name: '그래플러', cat: 'MIDDLE', rar: 'RARE', type: 'ACTIVE', desc: '아군 나이트 하나를 사거리 내 적 기물을 자기 앞칸으로 끌어당기는 그래플러로 바꿉니다.' },
   { id: 'md_assassin', name: '암살자 길드', cat: 'MIDDLE', rar: 'RARE', type: 'ACTIVE', desc: '아군 비숍 하나를 비숍 이동 후 인접 1칸 적을 암살하는 암살자로 바꿉니다.' },
   { id: 'md_cleric', name: '대사제', cat: 'MIDDLE', rar: 'RARE', type: 'ACTIVE', desc: '아군 비숍 하나를 인접 아군을 수호하고 언데드를 정화하는 성직자로 바꿉니다.' },
@@ -340,8 +332,6 @@ const AUGMENTS = [
   { id: 'md_necromancy', name: '강령술', cat: 'MIDDLE', rar: 'LEGEND', type: 'ACTIVE', desc: '내가 잃었던 기물 중 가장 가치가 높은 기물 2개를 아군 진영에 부활시킵니다.' },
   { id: 'md_revolution', name: '혁명', cat: 'MIDDLE', rar: 'LEGEND', type: 'ACTIVE', desc: '아군 모든 폰을 룩으로 진화시키는 대신 아군 퀸과 룩을 모두 제거합니다.' },
   { id: 'md_timewarp', name: '시간 왜곡', cat: 'MIDDLE', rar: 'LEGEND', type: 'ACTIVE', desc: '이번 턴에 기물을 연속으로 2번 더 움직일 수 있는 추가 행동을 얻습니다.' },
-
-  // ================= END =================
   { id: 'ed_swap', name: '강제 교환', cat: 'END', rar: 'COMMON', type: 'ACTIVE', desc: '보드 위 킹을 제외한 임의의 두 기물을 선택해 서로 위치를 맞바꿉니다.' },
   { id: 'ed_icbm', name: 'ICBM', cat: 'END', rar: 'COMMON', type: 'ACTIVE', desc: '지정한 좌표와 상하좌우 십자 5칸의 모든 기물(킹 제외)을 폭파합니다.' },
   { id: 'ed_cover', name: '엄폐물 설치', cat: 'END', rar: 'COMMON', type: 'ACTIVE', desc: '지정한 빈 칸 가로 3칸에 이동과 공격을 막는 엄폐물을 설치합니다.' },
@@ -366,8 +356,6 @@ const AUGMENTS = [
   { id: 'ed_bombard', name: '폭격', cat: 'END', rar: 'LEGEND', type: 'ACTIVE', desc: '무작위 8칸을 폭격해 기물을 제거하고 영구적으로 붕괴된 칸으로 만듭니다.' },
   { id: 'ed_apocalypse', name: '아포칼립스', cat: 'END', rar: 'LEGEND', type: 'ACTIVE', desc: '양측 킹을 제외한 보드 위 모든 기물을 제거하고 양 진영에 폰 4개씩만 남깁니다.' },
   { id: 'ed_ascension', name: '승천', cat: 'END', rar: 'LEGEND', type: 'ACTIVE', desc: '아군 킹을 제외한 모든 아군 기물을 즉시 퀸으로 진화시킵니다.' },
-
-  // ================= RULE =================
   { id: 'rl_dicegod', name: '다이스갓', cat: 'RULE', rar: 'RULE', type: 'RULE', desc: '각 플레이어에게 주어지는 증강 리롤 횟수가 게임당 3회로 증가합니다.' },
   { id: 'rl_random_prom', name: '복불복', cat: 'RULE', rar: 'RULE', type: 'RULE', desc: '모든 기물이 프로모션 시 변형 기물을 포함한 무작위 기물로 변경됩니다.' },
   { id: 'rl_cylinder', name: '원통 체스', cat: 'RULE', rar: 'RULE', type: 'RULE', desc: '체스판의 a파일 왼쪽과 h파일 오른쪽이 서로 연결되어 순환합니다.' },
@@ -381,7 +369,6 @@ const AUGMENTS = [
   { id: 'rl_fog_step', name: '경량화', cat: 'RULE', rar: 'RULE', type: 'RULE', desc: '모든 나이트와 비숍이 상하좌우 1칸씩 추가로 이동할 수 있게 됩니다.' },
   { id: 'rl_sudden_death', name: '서든 데스', cat: 'RULE', rar: 'RULE', type: 'RULE', desc: '24수 이후부터 매 턴 종료 시 보드 외곽부터 무작위 1칸씩 붕괴합니다.' }
 ];
-
 let game = null;
 
 function createEmptyBoard() {
@@ -392,10 +379,10 @@ function startGame(mode = 'ai') {
   const b = createEmptyBoard();
   const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
   for (let c = 0; c < 8; c++) {
-    b[0][c] = { type: back[c], color: 'b', moved: false, frozen: 0, revive: false };
-    b[1][c] = { type: 'P', color: 'b', moved: false, frozen: 0, revive: false };
-    b[6][c] = { type: 'P', color: 'w', moved: false, frozen: 0, revive: false };
-    b[7][c] = { type: back[c], color: 'w', moved: false, frozen: 0, revive: false };
+    b[0][c] = { type: back[c], color: 'b', moved: false, frozen: 0 };
+    b[1][c] = { type: 'P', color: 'b', moved: false, frozen: 0 };
+    b[6][c] = { type: 'P', color: 'w', moved: false, frozen: 0 };
+    b[7][c] = { type: back[c], color: 'w', moved: false, frozen: 0 };
   }
 
   const rulePool = AUGMENTS.filter(a => a.cat === 'RULE');
@@ -470,7 +457,6 @@ function isProtectedByMonkOrCleric(r, c, color) {
   }
   return false;
 }
-
 function getPieceMoves(r, c, ignoreTurn = false) {
   const p = game.board[r][c];
   if (!p || p.type === 'WL') return [];
@@ -560,23 +546,21 @@ function getPieceMoves(r, c, ignoreTurn = false) {
   };
 
   const effectiveType = (game.socialismTurns > 0 && p.type !== 'K') ? 'P' : p.type;
-  const ortho = [[1,0],[-1,0],[0,1],[0,-1]];
-  const diag  = [[1,1],[1,-1],[-1,1],[-1,-1]];
-  const knight = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
-  const camel = [[3,1],[3,-1],[-3,1],[-3,-1],[1,3],[1,-3],[-1,3],[-1,-3]];
-  const zebra = [[3,2],[3,-2],[-3,2],[-3,-2],[2,3],[2,-3],[-2,3],[-2,-3]];
-  const giraffe = [[4,1],[4,-1],[-4,1],[-4,-1],[1,4],[1,-4],[-1,4],[-1,-4]];
-  const alfil = [[2,2],[2,-2],[-2,2],[-2,-2]];
-  const dabbaba = [[2,0],[-2,0],[0,2],[0,-2]];
+  const ortho = new Array([1,0],[-1,0],[0,1],[0,-1]);
+  const diag  = new Array([1,1],[1,-1],[-1,1],[-1,-1]);
+  const knight = new Array([2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]);
+  const camel = new Array([3,1],[3,-1],[-3,1],[-3,-1],[1,3],[1,-3],[-1,3],[-1,-3]);
+  const zebra = new Array([3,2],[3,-2],[-3,2],[-3,-2],[2,3],[2,-3],[-2,3],[-2,-3]);
+  const giraffe = new Array([4,1],[4,-1],[-4,1],[-4,-1],[1,4],[1,-4],[-1,4],[-1,-4]);
+  const alfil = new Array([2,2],[2,-2],[-2,2],[-2,-2]);
+  const dabbaba = new Array([2,0],[-2,0],[0,2],[0,-2]);
 
   if (game.rule && game.rule.id === 'rl_highway' && (c === 1 || c === 6) && effectiveType !== 'K') {
-    addSlide([[1,0],[-1,0]]);
+    addSlide(new Array([1,0],[-1,0]));
   }
   if (game.rule && game.rule.id === 'rl_fog_step' && (effectiveType === 'N' || effectiveType === 'B')) {
     addLeaps(ortho);
   }
-
-
   switch (effectiveType) {
     case 'P':
     case 'SQ':
@@ -678,7 +662,8 @@ function getPieceMoves(r, c, ignoreTurn = false) {
     case 'K': {
       addLeaps([...ortho, ...diag]);
       if (!p.moved) {
-        for (const rookCol of) {
+        const rookCols = new Array(0, 7);
+        for (const rookCol of rookCols) {
           const rk = game.board[r][rookCol];
           if (rk && rk.type === 'R' && rk.color === p.color && !rk.moved) {
             const step = rookCol === 7 ? 1 : -1;
@@ -695,8 +680,6 @@ function getPieceMoves(r, c, ignoreTurn = false) {
   }
   return moves;
 }
-
-
 function executeMove(fr, fc, move) {
   const p = game.board[fr][fc];
   const target = game.board[move.r][move.c];
@@ -792,8 +775,6 @@ function executeMove(fr, fc, move) {
 
   finishTurnStep();
 }
-
-
 function finishTurnStep() {
   if (game.over) return;
   if (game.extraMoves > 0) {
@@ -890,7 +871,6 @@ function checkStalemateAndContinue() {
   }
 }
 
-
 function applyPassiveAugment(color, aug) {
   const dir = color === 'w' ? -1 : 1;
   const homeBack = color === 'w' ? 7 : 0;
@@ -926,7 +906,7 @@ function applyPassiveAugment(color, aug) {
       if (game.board[homePawn][5]) game.board[homePawn][5].type = 'WZ';
       break;
     case 'op_dabbaba':
-      [0, 7].forEach(c => { if (game.board[homePawn][c]) game.board[homePawn][c].type = 'DB'; });
+      new Array(0, 7).forEach(c => { if (game.board[homePawn][c]) game.board[homePawn][c].type = 'DB'; });
       break;
     case 'op_zebra':
       allies.filter(x => x.p.type === 'N').forEach(x => x.p.type = 'ZB');
@@ -951,7 +931,7 @@ function applyPassiveAugment(color, aug) {
       break;
     case 'op_alfil': {
       const r3 = color === 'w' ? 5 : 2;
-      [0, 7].forEach(c => { if (!game.board[r3][c]) game.board[r3][c] = { type: 'AL', color, moved: false, frozen: 0 }; });
+      new Array(0, 7).forEach(c => { if (!game.board[r3][c]) game.board[r3][c] = { type: 'AL', color, moved: false, frozen: 0 }; });
       break;
     }
     case 'op_qcav':
@@ -977,7 +957,7 @@ function applyPassiveAugment(color, aug) {
       break;
     }
     case 'op_fianchetto': {
-      [2, 5].forEach(c => {
+      new Array(2, 5).forEach(c => {
         const bp = game.board[homePawn][c];
         const bsh = game.board[homeBack][c];
         if (bp && !game.board[homePawn + dir][c]) {
@@ -1005,7 +985,7 @@ function applyPassiveAugment(color, aug) {
       break;
     }
     case 'op_horde': {
-      const rows = color === 'w' ? [5, 4] :;
+      const rows = color === 'w' ? new Array(5, 4) : new Array(2, 3);
       rows.forEach(r => {
         for (let c = 0; c < 8; c++) {
           if (!game.board[r][c] && !game.collapsed[r][c]) {
@@ -1020,8 +1000,6 @@ function applyPassiveAugment(color, aug) {
       break;
   }
 }
-
-
 function triggerActiveAugment(color, augObj, autoRandom = false) {
   const enemy = color === 'w' ? 'b' : 'w';
   const allCells = [];
@@ -1064,10 +1042,10 @@ function triggerActiveAugment(color, augObj, autoRandom = false) {
       return finishCard(false);
     }
     case 'md_gust': {
-      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      const dirs = new Array([-1,0],[1,0],[0,-1],[0,1]);
       const [dr, dc] = dirs[Math.floor(Math.random() * 4)];
-      const orderR = dr === 1 ? [7,6,5,4,3,2,1,0] :;
-      const orderC = dc === 1 ? [7,6,5,4,3,2,1,0] :;
+      const orderR = dr === 1 ? new Array(7,6,5,4,3,2,1,0) : new Array(0,1,2,3,4,5,6,7);
+      const orderC = dc === 1 ? new Array(7,6,5,4,3,2,1,0) : new Array(0,1,2,3,4,5,6,7);
       for (const r of orderR) {
         for (const c of orderC) {
           const pc = game.board[r][c];
@@ -1094,14 +1072,14 @@ function triggerActiveAugment(color, augObj, autoRandom = false) {
     case 'md_alibaba': {
       allies.filter(x => x.p.type === 'N').forEach(x => {
         x.p.type = 'AL';
-        const adj = [[1,0],[-1,0],[0,1],[0,-1]].map(([dr,dc]) => [x.r+dr, x.c+dc]).find(([nr,nc]) => inBounds(nr,nc) && !game.board[nr][nc]);
+        const adj = new Array([1,0],[-1,0],[0,1],[0,-1]).map(([dr,dc]) => [x.r+dr, x.c+dc]).find(([nr,nc]) => inBounds(nr,nc) && !game.board[nr][nc]);
         if (adj) game.board[adj[0]][adj[1]] = { type: 'AL', color, moved: true, frozen: 0 };
       });
       return finishCard(false);
     }
     case 'md_earthquake': {
       allCells.filter(x => x.p && x.p.type !== 'K').sort(() => Math.random() - 0.5).forEach(x => {
-        const adj = [[1,0],[-1,0],[0,1],[0,-1]].map(([dr,dc]) => [x.r+dr, x.c+dc]).filter(([nr,nc]) => inBounds(nr,nc) && !game.board[nr][nc] && !game.collapsed[nr][nc]);
+        const adj = new Array([1,0],[-1,0],[0,1],[0,-1]).map(([dr,dc]) => [x.r+dr, x.c+dc]).filter(([nr,nc]) => inBounds(nr,nc) && !game.board[nr][nc] && !game.collapsed[nr][nc]);
         if (adj.length) {
           const [nr, nc] = adj[Math.floor(Math.random() * adj.length)];
           game.board[nr][nc] = x.p;
@@ -1147,7 +1125,7 @@ function triggerActiveAugment(color, augObj, autoRandom = false) {
       game.extraMoves += 2;
       return finishCard(false);
     case 'md_gravity': {
-      const orderR =;
+      const orderR = new Array(2, 1, 0, 5, 6, 7);
       for (const r of orderR) {
         const dr = r < 3 ? 1 : -1;
         for (let c = 0; c < 8; c++) {
@@ -1260,7 +1238,7 @@ function triggerActiveAugment(color, augObj, autoRandom = false) {
     }
     case 'ed_apocalypse': {
       allCells.forEach(x => { if (x.p && x.p.type !== 'K') game.board[x.r][x.c] = null; });
-      [2, 3, 4, 5].forEach(c => {
+      new Array(2, 3, 4, 5).forEach(c => {
         if (!game.board[6][c]) game.board[6][c] = { type: 'P', color: 'w', moved: true, frozen: 0 };
         if (!game.board[1][c]) game.board[1][c] = { type: 'P', color: 'b', moved: true, frozen: 0 };
       });
@@ -1270,7 +1248,7 @@ function triggerActiveAugment(color, augObj, autoRandom = false) {
       allies.filter(x => x.p.type !== 'K').forEach(x => x.p.type = 'Q');
       return finishCard(false);
     case 'ed_othello': {
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      const dirs = new Array([1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]);
       allies.forEach(a => {
         dirs.forEach(([dr, dc]) => {
           const line = [];
@@ -1360,7 +1338,7 @@ function handleTargetClick(r, c) {
     }
     case 'md_clone': {
       if (!p || p.color !== color || !['N','B'].includes(p.type)) return setStatus('아군 나이트 또는 비숍을 선택하세요.');
-      const adj = [[1,0],[-1,0],[0,1],[0,-1]].map(([dr,dc]) => [r+dr, c+dc]).find(([nr,nc]) => inBounds(nr,nc) && !game.board[nr][nc] && !game.collapsed[nr][nc]);
+      const adj = new Array([1,0],[-1,0],[0,1],[0,-1]).map(([dr,dc]) => [r+dr, c+dc]).find(([nr,nc]) => inBounds(nr,nc) && !game.board[nr][nc] && !game.collapsed[nr][nc]);
       if (!adj) return setStatus('인접한 빈 칸이 없습니다.');
       game.board[adj[0]][adj[1]] = { type: p.type, color, moved: true, frozen: 0 }; return done();
     }
@@ -1392,7 +1370,7 @@ function handleTargetClick(r, c) {
       if (!p || p.color !== color || !['P','BP','FN','SQ','SP','SH'].includes(p.type)) return setStatus('아군 폰을 선택하세요.');
       p.type = 'Q'; return done();
     case 'ed_icbm': {
-      [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
+      new Array([0,0],[1,0],[-1,0],[0,1],[0,-1]).forEach(([dr, dc]) => {
         const nr = r + dr, nc = c + dc;
         if (inBounds(nr, nc) && game.board[nr][nc] && game.board[nr][nc].type !== 'K') {
           game.captured[color].push(game.board[nr][nc].type);
@@ -1402,7 +1380,7 @@ function handleTargetClick(r, c) {
       return done();
     }
     case 'ed_cover': {
-      [-1, 0, 1].forEach(dc => {
+      new Array(-1, 0, 1).forEach(dc => {
         const nc = c + dc;
         if (inBounds(r, nc) && !game.board[r][nc] && !game.collapsed[r][nc]) {
           game.board[r][nc] = { type: 'WL', color, moved: true, frozen: 0 };
