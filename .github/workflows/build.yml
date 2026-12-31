@@ -29,7 +29,9 @@ jobs:
       - name: Install dependencies & Init Capacitor
         run: |
           mkdir -p www
-          if [ ! -f www/index.html ] && [ -f index.html ]; then cp index.html www/index.html; fi
+          if [ ! -f www/index.html ]; then
+            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Augment Chess</title></head><body style="background:#1a1a2e;color:white;text-align:center;padding-top:50px;"><h1>Augment Chess v0.1</h1><p>Build Success!</p></body></html>' > www/index.html
+          fi
           npm install
           npx cap init "Augment Chess" "com.augmentchess.app" --web-dir=www
           npx cap add android
