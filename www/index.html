@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>증강 체스 v0.2</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #121420; color: #f0f0f5; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; height: 100vh; overflow: hidden; }
+  #menu { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; width: 100%; padding: 20px; text-align: center; }
+  #menu h1 { font-size: 2.4rem; color: #f5b041; margin-bottom: 8px; }
+  #menu p { color: #a0a8c0; margin-bottom: 30px; font-size: 0.95rem; }
+  .btn { background: #2b314d; color: white; border: 2px solid #4a5580; padding: 14px 28px; border-radius: 12px; font-size: 1.1rem; font-weight: bold; margin: 8px; width: 80%; max-width: 300px; }
+  .btn-primary { background: linear-gradient(135deg, #e67e22, #f39c12); border: none; color: #121420; }
+  #game { display: none; flex-direction: column; justify-content: space-between; width: 100%; max-width: 480px; height: 100%; padding: 8px; }
+  .player-bar { background: #1c2033; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; border: 1px solid #2c3352; }
+  .player-bar.active-turn { border-color: #f5b041; box-shadow: 0 0 8px rgba(245,176,65,0.3); }
+  .bar-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; font-weight: bold; }
+  .aug-slots { display: flex; gap: 6px; min-height: 36px; }
+  .aug-chip { flex: 1; background: #262b44; border: 1px solid #444d75; border-radius: 6px; padding: 4px 6px; font-size: 0.72rem; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  .aug-chip.active-skill { border-color: #2ecc71; background: #1e382d; }
+  .aug-chip.used { opacity: 0.4; border-color: #555; }
+  #board-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; margin: auto 0; }
+  #board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; height: 100%; border: 3px solid #3a4266; border-radius: 6px; overflow: hidden; }
+  .cell { display: flex; align-items: center; justify-content: center; font-size: 8.5vw; position: relative; }
+  @media (min-width: 480px) { .cell { font-size: 42px; } }
+  .light { background: #dce1eb; }
+  .dark { background: #6b7a99; }
+  .selected { background: #f6e58d !important; }
+  .valid::after { content: ''; width: 28%; height: 28%; background: rgba(46, 204, 113, 0.85); border-radius: 50%; position: absolute; }
+  .capture::after { content: ''; width: 82%; height: 82%; border: 4px solid rgba(231, 76, 60, 0.85); border-radius: 50%; position: absolute; }
+  .hill-zone { box-shadow: inset 0 0 10px rgba(241, 196, 15, 0.9); }
+  .piece-w { color: #ffffff; text-shadow: 0 2px 3px #000, 0 0 2px #000; }
+  .piece-b { color: #181a24; text-shadow: 0 1px 1px rgba(255,255,255,0.5); }
+  #status-bar { text-align: center; font-size: 0.85rem; color: #f5b041; min-height: 20px; font-weight: bold; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(10,12,20,0.92); z-index: 100; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .modal h2 { color: #f5b041; margin: 0 0 6px; font-size: 1.4rem; }
+  .modal-sub { color: #b0b8d0; font-size: 0.85rem; margin-bottom: 14px; text-align: center; }
+  .cards-wrap { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; }
+  .card { background: #1e2338; border: 2px solid #555; border-radius: 12px; padding: 12px; text-align: left; }
+  .card-header { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: bold; margin-bottom: 4px; }
+  .card-title { font-size: 1.05rem; font-weight: bold; margin-bottom: 4px; color: #fff; }
+  .card-desc { font-size: 0.82rem; color: #cfd6eb; line-height: 1.35; }
+  .r-희귀 { border-color: #3498db; } .r-희귀 .rarity-tag { color: #3498db; }
+  .r-초희귀 { border-color: #1abc9c; } .r-초희귀 .rarity-tag { color: #1abc9c; }
+  .r-영웅 { border-color: #9b59b6; } .r-영웅 .rarity-tag { color: #9b59b6; }
+  .r-신화 { border-color: #e74c3c; } .r-신화 .rarity-tag { color: #e74c3c; }
+  .r-전설 { border-color: #f1c40f; } .r-전설 .rarity-tag { color: #f1c40f; }
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>♟️ 증강 체스</h1>
+  <p>킹 포획 승리 · 무승부 없음 · 0/10/20수 증강 선택</p>
+  <button class="btn btn-primary" onclick="startGame('ai')">1인용 AI 대전 시작</button>
+  <button class="btn" onclick="startGame('pvp')">2인용 로컬 대전 시작</button>
+</div>
+<div id="game">
+  <div class="player-bar" id="bar-b"><div class="bar-top"><span>⚫ 흑 (Black)</span><span id="info-b">대기 중</span></div><div class="aug-slots" id="augs-b"></div></div>
+  <div id="status-bar">게임 준비 중...</div>
+  <div id="board-wrap"><div id="board"></div></div>
+  <div class="player-bar" id="bar-w"><div class="bar-top"><span>⚪ 백 (White)</span><span id="info-w">내 턴</span></div><div class="aug-slots" id="augs-w"></div></div>
+</div>
+<div class="modal" id="draft-modal">
+  <h2 id="draft-title">증강 선택</h2><div class="modal-sub" id="draft-sub"></div><div class="cards-wrap" id="draft-cards"></div>
+  <button class="btn" id="reroll-btn" style="margin-top:14px; font-size:0.95rem;" onclick="rerollDraft()">🎲 리롤</button>
+</div>
+<div class="modal" id="end-modal">
+  <h2 id="end-title">게임 종료</h2><div class="modal-sub" id="end-desc"></div>
+  <button class="btn btn-primary" onclick="location.reload()">메인 메뉴로</button>
+</div>
+<script>
+const SYMBOLS = { w:{K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',E:'♛'}, b:{K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟',E:'♕'} };
+const VAL = { P:1, N:3, B:3, R:5, Q:9, E:12, K:100 };
+const AUGMENTS = [
+  { id:'open_vanguard', type:'OPENING', rarity:'희귀', name:'선봉', active:false, desc:'시작 시 중앙 폰 2개(d,e열)가 1칸 전진합니다.' },
+  { id:'open_guard', type:'OPENING', rarity:'초희귀', name:'근위병', active:false, desc:'시작 시 3번째 줄 c,f열 빈칸에 폰 2개를 추가합니다.' },
+  { id:'open_cavalry', type:'OPENING', rarity:'영웅', name:'퀸의 기병대', active:false, desc:'시작 시 3번째 줄 d열에 나이트 1기를 추가합니다.' },
+  { id:'open_emperor', type:'OPENING', rarity:'전설', name:'대관식', active:false, desc:'시작 시 내 퀸이 황제(퀸+나이트)로 진화합니다.' },
+  { id:'mid_scout', type:'MIDDLE', rarity:'희귀', name:'정찰병', active:true, charges:2, desc:'[액티브 2회] 내 폰 1개를 앞으로 1칸 전진시킵니다.' },
+  { id:'mid_shield', type:'MIDDLE', rarity:'초희귀', name:'방패 진형', active:false, desc:'[패시브] 내 폰은 적 폰에게 대각선으로 잡히지 않습니다.' },
+  { id:'mid_assassinate', type:'MIDDLE', rarity:'영웅', name:'암살', active:true, charges:1, desc:'[액티브 1회] 적 폰 1개를 즉시 제거합니다.' },
+  { id:'mid_swap', type:'MIDDLE', rarity:'신화', name:'공간 도약', active:true, charges:1, desc:'[액티브 1회] 아군 기물 2개의 위치를 맞바꿉니다.' },
+  { id:'mid_phoenix', type:'MIDDLE', rarity:'전설', name:'불사조의 깃털', active:false, desc:'[패시브] 첫 사망 기물(킹 제외)이 아군 진영에 부활합니다.' },
+  { id:'end_draft', type:'END', rarity:'희귀', name:'비상 징집', active:true, charges:1, desc:'[액티브 1회] 시작 줄 빈칸에 폰 1개를 소환합니다.' },
+  { id:'end_snipe', type:'END', rarity:'초희귀', name:'저격', active:true, charges:1, desc:'[액티브 1회] 적 일반 기물(킹/퀸 제외) 1개를 제거합니다.' },
+  { id:'end_promote', type:'END', rarity:'영웅', name:'즉시 승급', active:true, charges:1, desc:'[액티브 1회] 내 폰 1개를 즉시 룩으로 승급시킵니다.' },
+  { id:'end_chrono', type:'END', rarity:'신화', name:'시간 왜곡', active:true, charges:1, desc:'[액티브 1회] 발동 후 이번 턴에 1번 더 이동합니다.' },
+  { id:'end_queen', type:'END', rarity:'전설', name:'여왕의 귀환', active:true, charges:1, desc:'[액티브 1회] 잡혔던 내 최고 기물 1기를 부활시킵니다.' },
+  { id:'rule_mines', type:'RULE', rarity:'영웅', name:'지뢰밭', active:false, desc:'[규칙] 중앙 4줄 빈칸 4곳에 밟으면 폭사하는 지뢰를 매설합니다.' },
+  { id:'rule_hill', type:'RULE', rarity:'신화', name:'왕의 언덕', active:false, desc:'[규칙] 정중앙 4칸에서 내 킹이 1턴 버티면 즉시 승리!' }
+];
+let mode='ai', board=[], turn='w', ply=0, selected=null, validMoves=[];
+let playerAugs={w:[],b:[]}, rerolls={w:1,b:1}, captured={w:[],b:[]}, phoenixUsed={w:false,b:false};
+let extraTurn=false, activeSkillMode=null, rules={mines:[],hill:false}, hillTurns={w:0,b:0}, draftQueue=[], currentDraft=null;
+
+function startGame(m) {
+  mode=m; document.getElementById('menu').style.display='none'; document.getElementById('game').style.display='flex';
+  board = Array(8).fill(null).map(()=>Array(8).fill(null));
+  const back = ['R','N','B','Q','K','B','N','R'];
+  for(let c=0;c<8;c++){ board[0][c]={side:'b',type:back[c],moved:false}; board[1][c]={side:'b',type:'P',moved:false}; board[6][c]={side:'w',type:'P',moved:false}; board[7][c]={side:'w',type:back[c],moved:false}; }
+  renderBoard(); queueDraft('w',0); queueDraft('b',0); processDraftQueue();
+}
+function queueDraft(side, currentPly) {
+  if (mode==='ai' && side==='b') {
+    const pool = getPool(currentPly);
+    const pick = pool[Math.floor(Math.random()*pool.length)];
+    applyAugment('b', JSON.parse(JSON.stringify(pick)), currentPly===0);
+    return;
+  }
+  draftQueue.push({ side, currentPly });
+}
+function getPool(p) {
+  return AUGMENTS.filter(a => p===0 ? (a.type==='OPENING'||a.type==='MIDDLE'||a.type==='RULE') : (a.type==='MIDDLE'||a.type==='END'||a.type==='RULE'));
+}
+function rollCards(p, ex=[]) {
+  const w = { '희귀':45, '초희귀':30, '영웅':15, '신화':7, '전설':3 };
+  let pool = getPool(p).filter(a => !ex.includes(a.id)), picked = [];
+  for(let i=0; i<3 && pool.length>0; i++) {
+    let tot = pool.reduce((s,a)=>s+w[a.rarity],0), r = Math.random()*tot, ch = pool[0];
+    for(let a of pool) { r -= w[a.rarity]; if(r<=0){ ch=a; break; } }
+    picked.push(JSON.parse(JSON.stringify(ch)));
+    pool = pool.filter(a => a.id !== ch.id);
+  }
+  return picked;
+}
+function processDraftQueue() {
+  if (draftQueue.length===0) {
+    currentDraft = null; document.getElementById('draft-modal').style.display = 'none'; renderAll();
+    if (mode==='ai' && turn==='b') setTimeout(aiTurn, 450);
+    return;
+  }
+  currentDraft = draftQueue.shift();
+  currentDraft.cards = rollCards(currentDraft.currentPly);
+  showDraftModal(currentDraft.side, currentDraft.currentPly, currentDraft.cards);
+}
+function showDraftModal(side, p, cards) {
+  document.getElementById('draft-title').innerText = `${side==='w'?'⚪ 백':'⚫ 흑'} 증강 선택 (${p}수)`;
+  document.getElementById('draft-sub').innerText = p>0 ? '다음 내 턴부터 활성화됩니다.' : '시작 증강 1개를 선택하세요.';
+  const rb = document.getElementById('reroll-btn');
+  rb.innerText = `🎲 리롤 (남은 횟수: ${rerolls[side]})`; rb.disabled = rerolls[side]<=0; rb.style.opacity = rerolls[side]>0?1:0.4;
+  const wrap = document.getElementById('draft-cards'); wrap.innerHTML = '';
+  cards.forEach(c => {
+    const d = document.createElement('div'); d.className = `card r-${c.rarity}`;
+    d.innerHTML = `<div class="card-header"><span>[${c.type}]</span><span class="rarity-tag">${c.rarity}</span></div><div class="card-title">${c.name}</div><div class="card-desc">${c.desc}</div>`;
+    d.onclick = () => { applyAugment(side, c, p===0); processDraftQueue(); };
+    wrap.appendChild(d);
+  });
+  document.getElementById('draft-modal').style.display = 'flex';
+}
+function rerollDraft() {
+  if (!currentDraft || rerolls[currentDraft.side]<=0) return;
+  rerolls[currentDraft.side]--;
+  currentDraft.cards = rollCards(currentDraft.currentPly, currentDraft.cards.map(c=>c.id));
+  showDraftModal(currentDraft.side, currentDraft.currentPly, currentDraft.cards);
+}
+function applyAugment(side, aug, imm) {
+  aug.readyTurn = imm ? ply : ply + 2;
+  playerAugs[side].push(aug);
+  if (aug.id==='open_vanguard') {
+    const r = side==='w'?6:1, dir = side==='w'?-1:1;
+    [3,4].forEach(c => { if(board[r][c]&&board[r][c].type==='P'&&!board[r+dir][c]){ board[r+dir][c]=board[r][c]; board[r+dir][c].moved=true; board[r][c]=null; } });
+  } else if (aug.id==='open_guard') {
+    const r = side==='w'?5:2; [2,5].forEach(c => { if(!board[r][c]) board[r][c]={side,type:'P',moved:true}; });
+  } else if (aug.id==='open_cavalry') {
+    const r = side==='w'?5:2; if(!board[r][3]) board[r][3]={side,type:'N',moved:false}; else if(!board[r][4]) board[r][4]={side,type:'N',moved:false};
+  } else if (aug.id==='open_emperor') {
+    for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(board[r][c]&&board[r][c].side===side&&board[r][c].type==='Q') board[r][c].type='E';
+  } else if (aug.id==='rule_mines') {
+    let em=[]; for(let r=2;r<=5;r++) for(let c=0;c<8;c++) if(!board[r][c]) em.push([r,c]);
+    for(let i=0;i<4&&em.length>0;i++) rules.mines.push(em.splice(Math.floor(Math.random()*em.length),1)[0]);
+    setStatus('💣 중앙 4줄에 지뢰 4개가 매설되었습니다!');
+  } else if (aug.id==='rule_hill') { rules.hill = true; setStatus('⛰️ [왕의 언덕] 중앙 4칸 1턴 생존 승리!'); }
+  renderAll();
+}
+function hasPassive(side, id) { return playerAugs[side].some(a => a.id===id && ply>=a.readyTurn); }
+function getPseudoMoves(r, c) {
+  const p = board[r][c]; if (!p) return [];
+  const moves = [], side = p.side, opp = side==='w'?'b':'w', dir = side==='w'?-1:1;
+  const add = (nr, nc) => {
+    if (nr<0||nr>7||nc<0||nc>7) return false;
+    const t = board[nr][nc];
+    if (!t) { moves.push([nr,nc]); return true; }
+    if (t.side===opp) { if(!(p.type==='P'&&t.type==='P'&&hasPassive(opp,'mid_shield'))) moves.push([nr,nc]); }
+    return false;
+  };
+  if (p.type==='P') {
+    if (r+dir>=0&&r+dir<=7&&!board[r+dir][c]) {
+      moves.push([r+dir,c]);
+      if (!p.moved&&r+dir*2>=0&&r+dir*2<=7&&!board[r+dir*2][c]) moves.push([r+dir*2,c]);
+    }
+    [-1,1].forEach(dc => {
+      const nr=r+dir, nc=c+dc;
+      if (nr>=0&&nr<=7&&nc>=0&&nc<=7&&board[nr][nc]&&board[nr][nc].side===opp) {
+        if (!(board[nr][nc].type==='P'&&hasPassive(opp,'mid_shield'))) moves.push([nr,nc]);
+      }
+    });
+  }
+  if (p.type==='N'||p.type==='E') [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc])=>add(r+dr,c+dc));
+  if (p.type==='R'||p.type==='Q'||p.type==='E') [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{ for(let i=1;i<8;i++) if(!add(r+dr*i,c+dc*i)) break; });
+  if (p.type==='B'||p.type==='Q'||p.type==='E') [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{ for(let i=1;i<8;i++) if(!add(r+dr*i,c+dc*i)) break; });
+  if (p.type==='K') for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(dr||dc) add(r+dr,c+dc);
+  return moves;
+}
+function onCellClick(r, c) {
+  if (currentDraft || (mode==='ai'&&turn==='b')) return;
+  if (activeSkillMode) { handleSkillTarget(r,c); return; }
+  const cl = board[r][c];
+  if (selected && validMoves.some(([mr,mc])=>mr===r&&mc===c)) { executeMove(selected[0],selected[1],r,c); return; }
+  if (cl && cl.side===turn) { selected=[r,c]; validMoves=getPseudoMoves(r,c); } else { selected=null; validMoves=[]; }
+  renderBoard();
+}
+function executeMove(fr, fc, tr, tc) {
+  const piece = board[fr][fc], target = board[tr][tc];
+  board[fr][fc] = null; piece.moved = true;
+  const mIdx = rules.mines.findIndex(([mr,mc])=>mr===tr&&mc===tc);
+  if (mIdx!==-1) {
+    rules.mines.splice(mIdx,1); board[tr][tc]=null; setStatus('💥 지뢰가 폭발했습니다!');
+    if (piece.type==='K') { endGame(turn==='w'?'b':'w', '킹이 지뢰를 밟아 폭사했습니다!'); return; }
+    finishTurn(); return;
+  }
+  if (target) {
+    if (target.type==='K') { board[tr][tc]=piece; renderAll(); endGame(turn, '상대방의 킹을 직접 포획했습니다!'); return; }
+    if (!phoenixUsed[target.side] && hasPassive(target.side,'mid_phoenix')) {
+      phoenixUsed[target.side]=true;
+      const hrs = target.side==='w'?[7,6]:[0,1]; let pl=false;
+      for(let hr of hrs) for(let hc=0;hc<8;hc++) if(!board[hr][hc]&&!pl){ board[hr][hc]=target; pl=true; }
+      setStatus('🔥 불사조의 깃털 발동! 기물이 부활했습니다.');
+    } else captured[target.side].push(target.type);
+  }
+  if (piece.type==='P' && (tr===0||tr===7)) piece.type='Q';
+  board[tr][tc] = piece;
+  finishTurn();
+}
+function finishTurn() {
+  selected=null; validMoves=[]; ply++;
+  if (extraTurn) { extraTurn=false; setStatus('⏳ 시간 왜곡! 한 번 더 이동하세요.'); renderAll(); return; }
+  if (rules.hill) {
+    const onH = [[3,3],[3,4],[4,3],[4,4]].some(([hr,hc])=>board[hr][hc]&&board[hr][hc].side===turn&&board[hr][hc].type==='K');
+    hillTurns[turn] = onH ? hillTurns[turn]+1 : 0;
+    if (hillTurns[turn]>=2) { renderAll(); endGame(turn, '왕의 언덕에서 킹이 생존하여 승리!'); return; }
+  }
+  turn = turn==='w'?'b':'w';
+  if (!canAct(turn)) { renderAll(); endGame(turn==='w'?'b':'w', '행동 가능한 수단이 없어 패배했습니다!'); return; }
+  if (ply===10 || ply===20) { queueDraft('w',ply); queueDraft('b',ply); processDraftQueue(); return; }
+  renderAll();
+  if (mode==='ai' && turn==='b') setTimeout(aiTurn, 450);
+}
+function canAct(s) {
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(board[r][c]&&board[r][c].side===s&&getPseudoMoves(r,c).length>0) return true;
+  return playerAugs[s].some(a=>a.active&&a.charges>0&&ply>=a.readyTurn);
+}
+function activateSkill(aug) {
+  if (currentDraft || (mode==='ai'&&turn==='b') || !aug.active || aug.charges<=0 || ply<aug.readyTurn) return;
+  if (aug.id==='end_chrono') { aug.charges--; extraTurn=true; setStatus('⏳ 시간 왜곡! 기물을 이동하세요.'); renderAll(); return; }
+  if (aug.id==='end_queen') {
+    if (captured[turn].length===0) { setStatus('부활시킬 기물이 없습니다.'); return; }
+    captured[turn].sort((a,b)=>VAL[b]-VAL[a]); const best = captured[turn].shift();
+    for(let hr of (turn==='w'?[7,6]:[0,1])) for(let hc=0;hc<8;hc++) if(!board[hr][hc]) {
+      board[hr][hc]={side:turn,type:best,moved:true}; aug.charges--; setStatus(`👑 [${best}] 부활!`); renderAll(); return;
+    }
+    return;
+  }
+  activeSkillMode = { aug, step:1, firstPos:null };
+  setStatus(`✨ [${aug.name}] 대상을 체스판에서 터치하세요`);
+}
+function handleSkillTarget(r, c) {
+  const { aug, step, firstPos } = activeSkillMode, t = board[r][c], opp = turn==='w'?'b':'w';
+  if (aug.id==='mid_scout') {
+    const d = turn==='w'?-1:1;
+    if (t&&t.side===turn&&t.type==='P'&&r+d>=0&&r+d<=7&&!board[r+d][c]) { board[r+d][c]=t; t.moved=true; board[r][c]=null; aug.charges--; activeSkillMode=null; setStatus('정찰병 전진!'); renderAll(); }
+  } else if (aug.id==='mid_assassinate') {
+    if (t&&t.side===opp&&t.type==='P') { captured[opp].push('P'); board[r][c]=null; aug.charges--; activeSkillMode=null; setStatus('🗡️ 암살 완료!'); renderAll(); }
+  } else if (aug.id==='mid_swap') {
+    if (t&&t.side===turn) {
+      if (step===1) { activeSkillMode.step=2; activeSkillMode.firstPos=[r,c]; setStatus('교환할 두 번째 아군 기물 선택'); }
+      else { const [fr,fc]=firstPos; if(fr!==r||fc!==c){ board[r][c]=board[fr][fc]; board[fr][fc]=t; aug.charges--; activeSkillMode=null; setStatus('🌀 공간 도약!'); renderAll(); } }
+    }
+  } else if (aug.id==='end_draft') {
+    if (r===(turn==='w'?7:0)&&!t) { board[r][c]={side:turn,type:'P',moved:false}; aug.charges--; activeSkillMode=null; setStatus('비상 징집 완료!'); renderAll(); }
+  } else if (aug.id==='end_snipe') {
+    if (t&&t.side===opp&&!['K','Q','E'].includes(t.type)) { captured[opp].push(t.type); board[r][c]=null; aug.charges--; activeSkillMode=null; setStatus('🎯 저격 완료!'); renderAll(); }
+  } else if (aug.id==='end_promote') {
+    if (t&&t.side===turn&&t.type==='P') { t.type='R'; aug.charges--; activeSkillMode=null; setStatus('🏰 룩으로 즉시 승급!'); renderAll(); }
+  }
+}
+function aiTurn() {
+  let mvs=[];
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(board[r][c]&&board[r][c].side==='b') {
+    getPseudoMoves(r,c).forEach(([tr,tc])=>{ let sc=Math.random()*0.5; if(board[tr][tc]) sc+=VAL[board[tr][tc].type]*10; mvs.push({fr:r,fc:c,tr,tc,sc}); });
+  }
+  if (mvs.length===0) { endGame('w','AI가 움직일 수 없어 승리!'); return; }
+  mvs.sort((a,b)=>b.sc-a.sc); executeMove(mvs[0].fr,mvs[0].fc,mvs[0].tr,mvs[0].tc);
+}
+function setStatus(m) { document.getElementById('status-bar').innerText = m; }
+function endGame(w, r) { document.getElementById('end-title').innerText = w==='w'?'⚪ 백 승리!':'⚫ 흑 승리!'; document.getElementById('end-desc').innerText = r; document.getElementById('end-modal').style.display = 'flex'; }
+function renderAll() {
+  renderBoard();
+  ['w','b'].forEach(s => {
+    document.getElementById(`bar-${s}`).className = `player-bar ${turn===s?'active-turn':''}`;
+    document.getElementById(`info-${s}`).innerText = turn===s ? `현재 턴 (${ply}수)` : `대기 중 (${ply}수)`;
+    const w = document.getElementById(`augs-${s}`); w.innerHTML = '';
+    for(let i=0;i<3;i++) {
+      const a = playerAugs[s][i], d = document.createElement('div');
+      if (!a) { d.className='aug-chip'; d.innerText='-'; }
+      else {
+        const rdy = ply>=a.readyTurn, chg = !a.active||a.charges>0;
+        d.className = `aug-chip r-${a.rarity} ${a.active&&rdy&&chg?'active-skill':''} ${!chg?'used':''}`;
+        d.innerHTML = `<strong>${a.name}</strong><span>${a.active?(chg?(rdy?`발동(${a.charges})`:'다음턴'):'소진'):'패시브'}</span>`;
+        d.onclick = () => {
+          if (s===turn&&a.active&&chg&&rdy) { if(activeSkillMode&&activeSkillMode.aug===a){activeSkillMode=null;setStatus('취소');} else activateSkill(a); }
+          else setStatus(`[${a.rarity}] ${a.name}: ${a.desc}`);
+        };
+      }
+      w.appendChild(d);
+    }
+  });
+}
+function renderBoard() {
+  const bEl = document.getElementById('board'); bEl.innerHTML = '';
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) {
+    const cell = document.createElement('div');
+    cell.className = `cell ${(r+c)%2===0?'light':'dark'}`;
+    if (rules.hill&&(r===3||r===4)&&(c===3||c===4)) cell.classList.add('hill-zone');
+    if (selected&&selected[0]===r&&selected[1]===c) cell.classList.add('selected');
+    if (validMoves.some(([mr,mc])=>mr===r&&mc===c)) cell.classList.add(board[r][c]?'capture':'valid');
+    if (board[r][c]) { const sp=document.createElement('span'); sp.className=`piece-${board[r][c].side}`; sp.innerText=SYMBOLS[board[r][c].side][board[r][c].type]; cell.appendChild(sp); }
+    cell.onclick = () => onCellClick(r,c); bEl.appendChild(cell);
+  }
+}
+</script>
+</body>
+</html>
