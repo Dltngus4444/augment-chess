@@ -56,6 +56,36 @@
     background: var(--c-rule); color: #fff; font-size: 0.68rem; font-weight: 800;
     padding: 2px 6px; border-radius: 4px; flex-shrink: 0;
   }
+  #board-wrap {
+    width: 100%; max-width: 520px; aspect-ratio: 1 / 1;
+    padding: 6px; display: flex; justify-content: center; align-items: center;
+  }
+  #board {
+    width: 100%; height: 100%; display: grid;
+    grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    border: 2px solid var(--border); border-radius: 6px; overflow: hidden;
+    position: relative;
+  }
+  .sq {
+    position: relative; display: flex; justify-content: center; align-items: center;
+    font-size: clamp(22px, 7.5vw, 38px); cursor: pointer;
+  }
+  .sq.light { background: var(--sq-light); }
+  .sq.dark { background: var(--sq-dark); }
+  .sq.last::after { content: ""; position: absolute; inset: 0; background: var(--hl-last); pointer-events: none; }
+  .sq.sel::after { content: ""; position: absolute; inset: 0; background: var(--hl-sel); pointer-events: none; }
+  .sq.target::after { content: ""; position: absolute; inset: 0; background: rgba(255, 152, 0, 0.5); border: 2px solid #ff9800; pointer-events: none; }
+  .sq.move::before {
+    content: ""; width: 28%; height: 28%; border-radius: 50%;
+    background: var(--hl-move); z-index: 2; pointer-events: none;
+  }
+  .sq.cap::after {
+    content: ""; position: absolute; inset: 4%; border-radius: 50%;
+    border: 4px solid var(--hl-cap); z-index: 2; pointer-events: none;
+  }
+  .sq.collapsed { background: #07080b !important; pointer-events: none; }
+  .sq.wall { background: #455a64 !important; }
+  .sq.ice { box-shadow: inset 0 0 8px #4fc3f7; }
   .coord { position: absolute; font-size: 9px; font-weight: 700; opacity: 0.7; pointer-events: none; }
   .coord.rank { top: 2px; left: 3px; }
   .coord.file { bottom: 1px; right: 3px; }
@@ -1657,7 +1687,7 @@ function aiTurn() {
   const chosen = allMoves[0];
   executeMove(chosen.fr, chosen.fc, chosen.move);
 }
-  function calcMaterial(color) {
+function calcMaterial(color) {
   let sum = 0;
   for (let r = 0; r < 8; r++)
     for (let c = 0; c < 8; c++)
