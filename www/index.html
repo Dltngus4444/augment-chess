@@ -3,1052 +3,1320 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>증강체스 (Augment Chess)</title>
+  <title>증강 체스 (Augment Chess)</title>
   <style>
     :root {
-      --bg-dark: #0f131a; --bg-panel: #181e29; --bg-card: #222a38;
-      --border: #334155; --text: #f8fafc; --muted: #94a3b8;
-      --gold: #f59e0b; --blue: #3b82f6; --red: #ef4444; --purple: #8b5cf6; --green: #10b981;
-      --sq-light: #e2e8f0; --sq-dark: #475569;
+      --bg-main: #f4f5f0;
+      --bg-panel: #ffffff;
+      --border-ink: #1e2022;
+      --accent-gold: #e5b842;
+      --accent-gold-dark: #c99a24;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-red: #ef4444;
+      --accent-green: #10b981;
+      --sq-light: #e8dab2;
+      --sq-dark: #b58863;
+      --sq-select: rgba(255, 215, 0, 0.55);
+      --shadow-hard: 3px 3px 0px #1e2022;
+      --shadow-hard-sm: 2px 2px 0px #1e2022;
+      --radius-md: 12px;
+      --radius-sm: 8px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; }
-    body { background: var(--bg-dark); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif; }
+    body { background-color: var(--bg-main); color: var(--border-ink); display: flex; justify-content: center; min-height: 100vh; padding: 12px; }
+    #app { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 10px; }
+    .btn { background: var(--bg-panel); border: 2.5px solid var(--border-ink); border-radius: var(--radius-sm); padding: 8px 14px; font-weight: 800; font-size: 14px; cursor: pointer; box-shadow: var(--shadow-hard-sm); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .btn-gold { background: var(--accent-gold); }
+    .btn-red { background: #fee2e2; color: #b91c1c; }
+    .header { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px; }
+    .header-title h1 { font-size: 22px; font-weight: 900; }
+    .header-sub { font-size: 12px; color: #555; font-weight: 600; margin-top: 2px; }
+    .header-actions { display: flex; gap: 6px; }
+    .status-bar { background: var(--bg-panel); border: 2.5px solid var(--border-ink); border-radius: var(--radius-md); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-hard-sm); }
+    .phase-badge { border: 2px solid var(--border-ink); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 900; background: #fef3c7; }
+    .rule-badge { border: 2px solid var(--border-ink); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 800; background: #ede9fe; color: #5b21b6; cursor: pointer; }
+    .players-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .player-box { background: var(--bg-panel); border: 2.5px solid var(--border-ink); border-radius: var(--radius-sm); padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 13px; }
+    .player-box.active-turn { background: #fef08a; box-shadow: var(--shadow-hard-sm); }
+    .turn-timer { background: var(--border-ink); color: #fff; padding: 2px 7px; border-radius: 5px; font-size: 12px; }
+    .lobby-panel { background: var(--bg-panel); border: 2.5px solid var(--border-ink); border-radius: var(--radius-md); padding: 14px; box-shadow: var(--shadow-hard); display: flex; flex-direction: column; gap: 12px; }
+    .lobby-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .lobby-card { border: 2.5px solid var(--border-ink); border-radius: var(--radius-md); padding: 14px 10px; text-align: center; font-weight: 900; font-size: 15px; cursor: pointer; background: #fff; box-shadow: var(--shadow-hard-sm); }
+    .lobby-card.selected { background: var(--accent-gold); }
+    .lobby-options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .select-box { border: 2px solid var(--border-ink); border-radius: var(--radius-sm); padding: 6px 8px; font-weight: 800; font-size: 12px; background: #fff; width: 100%; }
+    .board-wrapper { background: var(--border-ink); padding: 5px; border-radius: var(--radius-md); box-shadow: var(--shadow-hard); position: relative; }
+    .chess-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1 / 1; width: 100%; border-radius: 7px; overflow: hidden; }
+    .square { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; aspect-ratio: 1 / 1; }
+    .square.light { background-color: var(--sq-light); }
+    .square.dark { background-color: var(--sq-dark); }
+    .square.collapsed { background: #27272a !important; cursor: not-allowed; }
+    .square.highway { box-shadow: inset 0 0 0 3px #3b82f6; }
+    .square.highground { box-shadow: inset 0 0 0 3px #f59e0b; }
+    .square.portal { background-image: radial-gradient(circle, #a855f7 20%, transparent 65%) !important; }
+    .square.bomb::after { content: "💣"; position: absolute; font-size: 14px; bottom: 2px; left: 2px; opacity: 0.75; }
+    .square.pad::after { content: "⚡"; position: absolute; font-size: 13px; bottom: 2px; left: 2px; }
+    .square.blackhole { background: radial-gradient(circle, #000 45%, #4c1d95 85%) !important; }
+    .square.selected { background-color: var(--sq-select) !important; }
+    .square.last-move { box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.85); }
+    .move-dot { width: 30%; height: 30%; border-radius: 50%; background: rgba(16, 185, 129, 0.75); pointer-events: none; z-index: 3; }
+    .capture-ring { position: absolute; inset: 6%; border: 4px solid rgba(239, 68, 68, 0.8); border-radius: 50%; pointer-events: none; z-index: 3; }
+    .coord-rank { position: absolute; top: 2px; right: 3px; font-size: 10px; font-weight: 800; opacity: 0.65; pointer-events: none; }
+    .coord-file { position: absolute; bottom: 1px; left: 3px; font-size: 10px; font-weight: 800; opacity: 0.65; pointer-events: none; }
+    .piece { width: 82%; height: 82%; display: flex; align-items: center; justify-content: center; font-size: clamp(24px, 6.8vw, 38px); line-height: 1; z-index: 2; position: relative; }
+    .piece.white { color: #ffffff; text-shadow: -1.5px -1.5px 0 #111, 1.5px -1.5px 0 #111, -1.5px 1.5px 0 #111, 1.5px 1.5px 0 #111, 0 2px 2px rgba(0,0,0,0.4); }
+    .piece.black { color: #1f2937; text-shadow: 0 0 2px rgba(255,255,255,0.65); }
+    .piece.neutral { color: #dc2626; text-shadow: 0 0 3px #000; }
+    .piece-tag { position: absolute; top: -2px; right: -3px; font-size: 9px; font-weight: 900; background: #111; color: #fff; padding: 1px 3px; border-radius: 4px; }
+    .status-shield { position: absolute; inset: 2px; border: 2.5px solid #10b981; border-radius: 6px; pointer-events: none; }
+    .status-frozen { position: absolute; inset: 2px; background: rgba(56, 189, 248, 0.45); border: 2px solid #0284c7; border-radius: 6px; pointer-events: none; }
+    .status-stealth { opacity: 0.35; }
+    .target-banner { background: #dbeafe; border: 2.5px solid var(--border-ink); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 13px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+    .history-bar { background: var(--bg-panel); border: 2px solid var(--border-ink); border-radius: var(--radius-sm); padding: 6px 10px; display: flex; align-items: center; gap: 8px; overflow-x: auto; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .history-item { padding: 2px 6px; border-radius: 4px; background: #f3f4f6; }
+    .history-item.aug { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .deck-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--bg-panel); border: 2.5px solid var(--border-ink); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-hard-sm); }
+    .tab-btn { padding: 10px 6px; font-weight: 900; font-size: 13px; border: none; background: transparent; cursor: pointer; border-right: 2px solid var(--border-ink); }
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn.active { background: var(--accent-gold); }
+    .deck-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; padding: 2px 4px; }
+    .deck-links span { margin-left: 10px; text-decoration: underline; cursor: pointer; color: #374151; }
+    .deck-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .aug-card { background: var(--bg-panel); border: 2.5px solid var(--border-ink); border-radius: var(--radius-md); padding: 8px; display: flex; flex-direction: column; justify-content: space-between; min-height: 175px; position: relative; box-shadow: var(--shadow-hard-sm); }
+    .aug-card.empty { border-style: dashed; border-color: #9ca3af; background: #f9fafb; box-shadow: none; align-items: center; justify-content: center; color: #9ca3af; font-weight: 800; font-size: 13px; }
+    .aug-card.rarity-RARE { border-top: 6px solid var(--accent-blue); }
+    .aug-card.rarity-EPIC { border-top: 6px solid var(--accent-purple); }
+    .aug-card.rarity-LEGEND { border-top: 6px solid var(--accent-gold); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
+    .card-title { font-weight: 900; font-size: 13px; line-height: 1.2; word-break: keep-all; }
+    .card-info-btn { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--border-ink); background: #fff; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .card-art { height: 50px; margin: 6px 0; border: 1.5px solid #d1d5db; border-radius: 6px; background: repeating-linear-gradient(45deg, #f3f4f6, #f3f4f6 8px, #e5e7eb 8px, #e5e7eb 16px); display: flex; align-items: center; justify-content: center; font-size: 24px; position: relative; }
+    .card-stamp { position: absolute; bottom: -4px; background: #fff; border: 1.5px solid var(--border-ink); border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 900; transform: rotate(-4deg); }
+    .card-desc { font-size: 11px; line-height: 1.3; color: #1f2937; font-weight: 600; word-break: keep-all; margin: 4px 0; flex-grow: 1; }
+    .card-footer { display: flex; justify-content: space-between; font-size: 9px; font-weight: 900; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 4px; }
+    .card-use-btn { width: 100%; margin-top: 5px; padding: 5px; font-size: 11px; }
+    .log-box { background: var(--bg-panel); border: 2.5px solid var(--border-ink); border-radius: var(--radius-md); padding: 10px; height: 170px; overflow-y: auto; font-size: 12px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(17, 24, 39, 0.72); display: none; align-items: center; justify-content: center; z-index: 100; padding: 14px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--bg-panel); border: 3px solid var(--border-ink); border-radius: 16px; width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; padding: 16px; box-shadow: 5px 5px 0px var(--border-ink); display: flex; flex-direction: column; gap: 12px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+    .draft-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .draft-cards-grid .aug-card { cursor: pointer; }
+    .wiki-item { border: 2px solid var(--border-ink); border-radius: 8px; padding: 8px 10px; background: #fafafa; font-size: 12px; }
     .hidden { display: none !important; }
-    button { cursor: pointer; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 0.88rem; transition: 0.15s; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-gold { background: var(--gold); color: #000; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-purple { background: var(--purple); color: #fff; }
-    .btn-dark { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); }
-    /* 시작 로비 화면 */
-    #lobby-screen {
-      max-width: 720px; width: 100%; margin: 24px auto; padding: 20px;
-      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 16px;
-      display: flex; flex-direction: column; gap: 18px; text-align: center;
-    }
-    .lobby-title { font-size: 1.8rem; font-weight: 900; color: var(--gold); letter-spacing: -0.5px; }
-    .lobby-sub { font-size: 0.9rem; color: var(--muted); }
-    .lobby-section { text-align: left; display: flex; flex-direction: column; gap: 10px; }
-    .lobby-section h3 { font-size: 1rem; color: #e2e8f0; border-left: 4px solid var(--gold); padding-left: 8px; }
-    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .mode-btn {
-      background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px;
-      padding: 14px; text-align: center; color: var(--text); font-size: 1rem;
-    }
-    .mode-btn.active { border-color: var(--gold); background: rgba(245, 158, 11, 0.15); color: var(--gold); }
-    .rule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 290px; overflow-y: auto; padding-right: 4px; }
-    @media (max-width: 550px) { .rule-grid { grid-template-columns: 1fr; } }
-    .rule-option {
-      background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px;
-      padding: 10px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
-    }
-    .rule-option.active { border-color: var(--purple); background: rgba(139, 92, 246, 0.18); }
-    .rule-option b { font-size: 0.92rem; color: #fff; }
-    .rule-option span { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
-    .lobby-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-    .btn-start-main { padding: 14px; font-size: 1.1rem; }
-    /* 인게임 헤더 & 레이아웃 */
-    #game-header {
-      background: var(--bg-panel); border-bottom: 1px solid var(--border);
-      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    }
-    .rule-pill { background: rgba(139, 92, 246, 0.25); border: 1px solid var(--purple); color: #ddd6fe; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; }
-    #game-main {
-      max-width: 1100px; width: 100%; margin: 0 auto; padding: 12px;
-      display: grid; grid-template-columns: 1fr; gap: 12px;
-    }
-    @media (min-width: 920px) { #game-main { grid-template-columns: 280px 1fr 280px; } }
-
-    /* 체스판 & 인접 잡힌 기물 바 */
-    #board-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .captured-bar {
-      width: 100%; max-width: 440px; min-height: 30px; background: var(--bg-panel);
-      border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px;
-      display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem;
-    }
-    .cap-pieces { display: flex; flex-wrap: wrap; gap: 2px; font-size: 1.15rem; }
-    .chess-board {
-      display: grid; grid-template-columns: repeat(8, 11.2vw); grid-template-rows: repeat(8, 11.2vw);
-      max-width: 440px; max-height: 440px; border: 3px solid #334155; border-radius: 6px; overflow: hidden;
-    }
-    .square { width: 11.2vw; height: 11.2vw; max-width: 54px; max-height: 54px; display: flex; justify-content: center; align-items: center; position: relative; cursor: pointer; user-select: none; }
-    .square.light { background: var(--sq-light); color: #0f172a; }
-    .square.dark { background: var(--sq-dark); color: #f8fafc; }
-    .square.selected::after, .square.valid-move::after, .square.valid-capture::after, .square.valid-skill::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
-    .square.selected::after { background: rgba(245, 158, 11, 0.65); }
-    .square.valid-move::after { background: rgba(16, 185, 129, 0.55); }
-    .square.valid-capture::after { background: rgba(239, 68, 68, 0.65); }
-    .square.valid-skill::after { background: rgba(139, 92, 246, 0.65); }
-    .piece { font-size: 7.2vw; line-height: 1; z-index: 2; }
-    @media (min-width: 500px) { .piece { font-size: 2.15rem; } }
-    .piece.white { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
-    .piece.black { color: #111827; text-shadow: 0 0 2px #fff; }
-    .piece.stealthed { opacity: 0.35; }
-    .status-icons { position: absolute; top: 1px; right: 1px; z-index: 3; font-size: 0.62rem; background: rgba(0,0,0,0.75); padding: 1px 3px; border-radius: 3px; }
-    .piece-subtag { position: absolute; bottom: 1px; left: 1px; z-index: 3; font-size: 0.56rem; font-weight: 800; background: var(--gold); color: #000; padding: 0 2px; border-radius: 2px; }
-    .action-bar { width: 100%; max-width: 440px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
-    /* 플레이어 증강 패널 & 증강 카드 공통 스타일 */
-    .player-panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-    .aug-card {
-      background: linear-gradient(160deg, #252f42 0%, #19202c 100%);
-      border: 2px solid #3b475e; border-radius: 12px; padding: 10px;
-      display: flex; flex-direction: column; gap: 8px; text-align: left; position: relative;
-    }
-    .aug-card.selectable { cursor: pointer; transition: 0.15s; }
-    .aug-card.selectable:hover { border-color: var(--gold); transform: translateY(-3px); }
-    .aug-card-head { display: flex; justify-content: space-between; align-items: center; }
-    .aug-badge { font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: var(--purple); color: #fff; }
-    .aug-art-box {
-      width: 100%; height: 84px; border-radius: 8px; background: #0f1520; border: 1px solid #334155;
-      display: flex; justify-content: center; align-items: center; overflow: hidden;
-    }
-    .aug-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
-    .aug-desc { font-size: 0.8rem; color: #cbd5e1; line-height: 1.4; }
-    /* 카드 하단 신규 기물 정보 박스 */
-    .piece-info-box {
-      margin-top: 2px; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--gold);
-      border-radius: 8px; padding: 7px 9px; display: flex; align-items: center; gap: 8px;
-    }
-    .piece-info-icon { font-size: 1.8rem; background: #1e293b; width: 40px; height: 40px; border-radius: 8px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
-    .piece-info-text { display: flex; flex-direction: column; gap: 2px; font-size: 0.75rem; }
-    .piece-info-text b { color: var(--gold); font-size: 0.82rem; }
-    .piece-info-text span { color: #e2e8f0; line-height: 1.3; }
-    .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); z-index: 100; display: flex; justify-content: center; align-items: center; padding: 14px; }
-    .modal-content { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; max-width: 760px; width: 100%; text-align: center; max-height: 90vh; overflow-y: auto; }
-    .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
-    @media (max-width: 720px) { .cards-grid { grid-template-columns: 1fr; } }
-    .game-log { max-width: 1100px; width: 100%; margin: 0 auto 14px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; height: 85px; overflow-y: auto; padding: 8px 12px; font-size: 0.78rem; color: var(--muted); }
   </style>
 </head>
 <body>
-  <!-- 1. 시작 로비 화면 -->
-  <div id="lobby-screen">
-    <div>
-      <div class="lobby-title">♟️ 증강체스 (AUGMENT CHESS)</div>
-      <div class="lobby-sub">모드와 시작 규칙을 선택한 뒤 게임을 시작하세요.</div>
+<div id="app">
+  <div class="header">
+    <div class="header-title">
+      <h1>증강 체스 <span style="font-size:12px; color:#666;">AUGMENT CHESS</span></h1>
+      <div class="header-sub" id="subtitleText">로비 · 게임 모드를 선택하세요</div>
     </div>
-
-    <div class="lobby-section">
-      <h3>1. 대전 모드 선택</h3>
-      <div class="mode-grid">
-        <button class="mode-btn active" id="mode-ai" onclick="selectLobbyMode('ai')">🤖 AI 대전 (흑: AI)</button>
-        <button class="mode-btn" id="mode-pvp" onclick="selectLobbyMode('pvp')">👥 2인 대결 (로컬)</button>
+    <div class="header-actions">
+      <button class="btn" onclick="openWikiModal('cards')">백과사전</button>
+      <button class="btn btn-gold" onclick="resetToLobby()">새 게임</button>
+    </div>
+  </div>
+  <div class="status-bar">
+    <div style="display:flex; gap:6px; align-items:center;">
+      <span class="phase-badge" id="phaseBadge">READY</span>
+      <span class="rule-badge hidden" id="activeRuleBadge" onclick="showActiveRuleInfo()">규칙 없음</span>
+    </div>
+    <div style="font-size:12px; font-weight:800;" id="turnCounterText">0수 진행</div>
+  </div>
+  <div class="players-row hidden" id="playersRow">
+    <div class="player-box active-turn" id="whitePlayerBox">
+      <span>♔ 백 (나)</span><span class="turn-timer" id="whiteSubInfo">0점</span>
+    </div>
+    <div class="player-box" id="blackPlayerBox">
+      <span id="label-black">♚ 흑 (AI)</span><span class="turn-timer" id="blackSubInfo">0점</span>
+    </div>
+  </div>
+  <div class="lobby-panel" id="lobbyPanel">
+    <div style="font-weight:900; font-size:14px;">1. 대전 방식 선택</div>
+    <div class="lobby-grid">
+      <div class="lobby-card selected" id="optVsAi" onclick="selectOpponent('ai')">🤖 AI와 플레이</div>
+      <div class="lobby-card" id="optVsLocal" onclick="selectOpponent('local')">👥 2인 로컬 플레이</div>
+    </div>
+    <div style="font-weight:900; font-size:14px;">2. 게임 모드 및 규칙 설정</div>
+    <div class="lobby-options">
+      <div>
+        <div style="font-size:11px; font-weight:800; margin-bottom:4px;">게임 모드</div>
+        <select class="select-box" id="modeSelect">
+          <option value="normal">일반 대전 (10수)</option>
+          <option value="chaos">카오스 (2장 획득)</option>
+          <option value="ultra">울트라 (3수마다)</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:11px; font-weight:800; margin-bottom:4px;">진영 / 난이도</div>
+        <select class="select-box" id="sideDiffSelect">
+          <option value="w-normal">백 (AI 보통)</option>
+          <option value="w-hard">백 (AI 어려움)</option>
+          <option value="b-normal">흑 (AI 보통)</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:11px; font-weight:800; margin-bottom:4px;">전역 규칙 (RULE)</div>
+        <select class="select-box" id="ruleSelect">
+          <option value="random">랜덤 적용 (30%)</option>
+          <option value="none">규칙 없음</option>
+          <option value="accel">가속</option>
+          <option value="frozen">겨울왕국</option>
+          <option value="highway">고속도로</option>
+          <option value="highground">고지전</option>
+          <option value="monster">괴물</option>
+          <option value="mistake">실수</option>
+          <option value="cylinder">원통 체스</option>
+          <option value="transcend">초월</option>
+          <option value="conveyor">컨베이어</option>
+          <option value="portal">포탈</option>
+          <option value="bomb">폭탄</option>
+          <option value="collapse">붕괴</option>
+          <option value="blackhole">블랙홀</option>
+        </select>
       </div>
     </div>
-
-    <div class="lobby-section">
-      <h3>2. 시작 규칙 선택 (8종)</h3>
-      <div class="rule-grid" id="lobby-rules"></div>
-    </div>
-
-    <div class="lobby-actions">
-      <button class="btn-gold btn-start-main" onclick="startGameFromLobby()">▶ 게임 시작하기</button>
-      <button class="btn-dark" onclick="openEncyclopedia()">📖 증강 & 기물 백과사전</button>
-    </div>
+    <button class="btn btn-gold" style="padding:12px; font-size:16px;" onclick="startGame()">게임 시작하기</button>
   </div>
-
-  <!-- 2. 백과사전 모달 -->
-  <div id="wiki-modal" class="modal hidden">
-    <div class="modal-content">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2>📖 증강 & 기물 백과사전</h2>
-        <button class="btn-red" onclick="closeEncyclopedia()">닫기</button>
+  <div class="target-banner hidden" id="targetBanner">
+    <span id="targetPromptText">대상을 선택하세요.</span>
+    <button class="btn btn-red" style="padding:4px 8px; font-size:11px;" onclick="cancelTargeting()">취소</button>
+  </div>
+  <div class="board-wrapper"><div class="chess-board" id="chessBoard"></div></div>
+  <div class="history-bar"><span style="color:#6b7280;">기보:</span><span id="moveHistoryList">대국 시작 대기 중...</span></div>
+  <div class="deck-tabs">
+    <button class="tab-btn active" id="tabMyDeck" onclick="switchTab('my')">내 덱</button>
+    <button class="tab-btn" id="tabOppDeck" onclick="switchTab('opp')">상대 덱</button>
+    <button class="tab-btn" id="tabLog" onclick="switchTab('log')">전투 로그</button>
+  </div>
+  <div id="deckSection">
+    <div class="deck-header">
+      <span id="deckCountLabel">내 덱 0/3</span>
+      <div class="deck-links"><span onclick="openWikiModal('cards')">카드 목록</span><span onclick="openWikiModal('pieces')">기물 백과</span></div>
+    </div>
+    <div class="deck-slots" id="deckSlotsContainer"></div>
+  </div>
+  <div class="log-box hidden" id="logSection"></div>
+</div>
+<div class="modal-backdrop" id="draftModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div><div style="font-size:11px; font-weight:900; color:#d97706;" id="draftPhaseLabel">OPENING DRAFT</div><h3 style="font-size:18px; font-weight:900;" id="draftTitle">증강 카드를 선택하세요</h3></div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn" id="toggleBoardPeekBtn" onclick="toggleDraftPeek()">보드 보기</button>
+        <button class="btn btn-gold" id="rerollBtn" onclick="rerollDraft()">🎲 리롤 (1)</button>
       </div>
-      <p style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;">모든 증강 카드와 특수 기물의 능력 및 점수를 확인할 수 있습니다.</p>
-      <div class="cards-grid" id="wiki-cards"></div>
     </div>
+    <div class="draft-cards-grid" id="draftCardsContainer"></div>
   </div>
-
-  <!-- 3. 인게임 화면 -->
-  <div id="game-screen" class="hidden">
-    <header id="game-header">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <b>증강체스</b>
-        <span id="header-rule-pill" class="rule-pill">규칙: 없음</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <span id="turn-indicator" style="font-weight:700;font-size:0.88rem;padding:4px 8px;background:var(--bg-card);border-radius:6px;">백(White) 차례</span>
-        <span id="turn-counter" style="font-size:0.82rem;color:var(--muted);">턴 1</span>
-        <button class="btn-blue" id="btn-undo" onclick="undoMove()">↩ 무르기</button>
-        <button class="btn-dark" onclick="returnToLobby()">로비로</button>
-      </div>
-    </header>
-
-    <main id="game-main">
-      <!-- 흑 증강 패널 -->
-      <aside class="player-panel">
-        <b style="font-size:0.9rem;color:#cbd5e1;">⬛ 흑(Black) 보유 증강</b>
-        <div id="augments-black" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </aside>
-
-      <!-- 중앙 체스판 + 상하 잡힌 기물 바 -->
-      <section id="board-wrap">
-        <div class="captured-bar">
-          <span style="color:var(--muted);font-size:0.75rem;">흑이 잡은 기물:</span>
-          <div class="cap-pieces" id="captured-black"></div>
-        </div>
-
-        <div id="chess-board" class="chess-board"></div>
-
-        <div class="captured-bar">
-          <span style="color:var(--muted);font-size:0.75rem;">백이 잡은 기물:</span>
-          <div class="cap-pieces" id="captured-white"></div>
-        </div>
-
-        <div class="action-bar">
-          <span id="action-hint">기물을 선택하거나 증강 스킬을 사용하세요.</span>
-          <button id="btn-cancel-skill" class="btn-red hidden" onclick="cancelSkill()">취소</button>
-        </div>
-      </section>
-
-      <!-- 백 증강 패널 -->
-      <aside class="player-panel">
-        <b style="font-size:0.9rem;color:#f8fafc;">⬜ 백(White) 보유 증강</b>
-        <div id="augments-white" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </aside>
-    </main>
-
-    <div id="game-log" class="game-log"></div>
+</div>
+<div class="modal-backdrop" id="infoModal">
+  <div class="modal-box">
+    <div class="modal-header"><h3 style="font-size:17px; font-weight:900;" id="infoModalTitle">카드 정보</h3><button class="btn" onclick="closeInfoModal()">✕</button></div>
+    <div id="infoModalBody" style="display:flex; flex-direction:column; gap:8px;"></div>
   </div>
+</div>
+<script>
+const PIECES = {
+  // 기본 체스 기물
+  P: { name: '폰', iconW: '♙', iconB: '♟', val: 1, pawnLike: true, desc: '앞으로 1칸(첫 이동 2칸) 전진하고 대각선 앞 칸의 적을 잡습니다.' },
+  N: { name: '나이트', iconW: '♘', iconB: '♞', val: 3, minor: true, desc: 'L자(2칸+1칸) 형태로 기물을 뛰어넘어 이동합니다.' },
+  B: { name: '비숍', iconW: '♗', iconB: '♝', val: 3, minor: true, desc: '대각선 방향으로 거리 제한 없이 이동합니다.' },
+  R: { name: '룩', iconW: '♖', iconB: '♜', val: 5, major: true, desc: '상하좌우 직선 방향으로 거리 제한 없이 이동합니다.' },
+  Q: { name: '퀸', iconW: '♕', iconB: '♛', val: 9, major: true, desc: '직선과 대각선 모든 방향으로 거리 제한 없이 이동합니다.' },
+  K: { name: '킹', iconW: '♔', iconB: '♚', val: 100, isKing: true, desc: '주위 8칸으로 1칸 이동합니다. 잡히면 즉시 패배합니다.' },
 
-  <!-- 증강 선택 드래프트 모달 -->
-  <div id="draft-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2 id="draft-title">증강 선택</h2>
-      <p id="draft-sub" style="font-size:0.84rem;color:var(--muted);margin-top:4px;">원하는 증강 카드 1장을 선택하세요.</p>
-      <div class="cards-grid" id="draft-cards"></div>
-      <button id="btn-reroll" class="btn-gold">새로고침 (1회 남음)</button>
-    </div>
-  </div>
+  // 변형 폰 계열
+  BEROLINA: { name: '베롤리나 폰', iconW: '△', iconB: '▲', val: 1, pawnLike: true, desc: '대각선 앞으로 1칸 이동하고, 바로 앞 직선 칸의 적을 잡습니다.' },
+  FANATIC: { name: '광신도', iconW: '✝', iconB: '✞', val: 2, pawnLike: true, desc: '전후좌우 1칸 이동 및 포획할 수 있습니다.' },
+  SQUIRE: { name: '종자', iconW: '🛡', iconB: '⛨', val: 2, pawnLike: true, desc: '앞으로 1칸 또는 좌우 대각선 앞 1칸으로 이동 및 포획합니다.' },
+  RIDER: { name: '기수', iconW: '🏇', iconB: '♞', val: 2, pawnLike: true, desc: '폰 행마 + 전방 나이트 2칸 도약 이동이 추가됩니다.' },
+  BOXER: { name: '복서', iconW: '🥊', iconB: '🥊', val: 2, pawnLike: true, desc: '상하좌우 1칸 이동 및 포획할 수 있습니다.' },
 
-  <!-- 승급/종료 모달 -->
-  <div id="choice-modal" class="modal hidden">
-    <div class="modal-content"><h2 id="choice-title">선택</h2><div id="choice-options" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px;"></div></div>
-  </div>
-  <div id="gameover-modal" class="modal hidden">
-    <div class="modal-content"><h2 id="gameover-title">게임 종료</h2><p id="gameover-reason" style="margin:10px 0;color:var(--muted);"></p><button class="btn-gold" onclick="returnToLobby()">로비로 돌아가기</button></div>
-  </div>
+  // 변형 마이너 & 특수 기물
+  ALFIL: { name: '알필', iconW: '🐘', iconB: '🐘', val: 2, minor: true, desc: '대각선으로 정확히 2칸을 뛰어넘어 이동 및 포획합니다.' },
+  CAMEL: { name: '낙타', iconW: '🐪', iconB: '🐪', val: 3, minor: true, desc: '3칸 직진 후 1칸 꺾는 긴 L자 형태로 뛰어넘습니다.' },
+  CHECKER: { name: '체커', iconW: '⚪', iconB: '⚫', val: 1, minor: true, desc: '대각선 앞으로 1칸 이동하며 대각선 적을 뛰어넘어 잡습니다.' },
+  GRASSHOPPER: { name: '그래스호퍼', iconW: '🦗', iconB: '🦗', val: 4, minor: true, desc: '퀸 방향으로 다른 기물 하나를 뛰어넘어 바로 뒷칸에 착지합니다.' },
+  MISSIONARY: { name: '선교사', iconW: '📿', iconB: '📿', val: 3, minor: true, desc: '비숍처럼 이동하며 상대 비킹 기물을 아군으로 전향시킵니다.' },
+  CANNON: { name: '포 (샹치)', iconW: '💣', iconB: '🧨', val: 4, minor: true, desc: '룩처럼 이동하되, 잡을 때는 직선상 기물 1개를 뛰어넘어야 합니다.' },
+  RAM: { name: '공성추', iconW: '🐏', iconB: '🐏', val: 3, minor: true, desc: '앞으로 1~2칸 돌진하며 보호와 엄폐물을 파괴합니다.' },
+  TOMB: { name: '무덤', iconW: '🪦', iconB: '🪦', val: 2, minor: true, desc: '이동 불가, 3턴마다 인접 빈칸에 아군 폰을 소환합니다.' },
+  CAMPFIRE: { name: '캠프파이어', iconW: '🔥', iconB: '🔥', val: 4, minor: true, desc: '룩처럼 이동(포획 불가)하며 주변 8칸 아군에게 보호를 줍니다.' },
+  OCTOPUS: { name: '문어', iconW: '🐙', iconB: '🐙', val: 4, minor: true, desc: '주변 8칸으로 이동하며 인접한 적 기물을 묶습니다.' },
+  REVOLVER: { name: '회전문', iconW: '🔄', iconB: '🔄', val: 3, minor: true, desc: '1칸 이동 후 인접 기물들을 시계방향으로 회전시킵니다.' },
+  TOWER: { name: '전송탑', iconW: '🗼', iconB: '🗼', val: 3, minor: true, desc: '아군 기물이 전송탑 위치와 순간이동 교환할 수 있습니다.' },
+  COORDINATOR: { name: '코디네이터', iconW: '🎯', iconB: '🎯', val: 4, minor: true, desc: '1칸 이동 후 아군 킹과 이루는 직사각형 모서리의 적을 제거합니다.' },
+  KILLER: { name: '킬러', iconW: '🗡', iconB: '🗡', val: 4, minor: true, desc: '비숍처럼 이동하며 보호 효과를 무시하고 처치합니다.' },
+  ASSASSIN: { name: '암살자', iconW: '🥷', iconB: '🥷', val: 5, minor: true, desc: '나이트 + 인접 1칸 이동이 가능하며 은신 특성을 가집니다.' },
+  PALADIN: { name: '팔라딘', iconW: '⚜', iconB: '⚜', val: 5, minor: true, desc: '나이트처럼 이동하며 도착 시 주변 아군에게 1턴 보호를 줍니다.' },
+  CAPTAIN: { name: '기사단장', iconW: '🎖', iconB: '🎖', val: 5, minor: true, desc: '나이트처럼 이동하며 도착 위치 주변 8칸의 적 폰을 제거합니다.' },
+  HERALD: { name: '전령', iconW: '📯', iconB: '📯', val: 3, minor: true, desc: '상하좌우 최대 3칸까지 기물을 뛰어넘어 이동합니다(포획 불가).' },
+  WINDMILL: { name: '풍차', iconW: '🎡', iconB: '🎡', val: 6, major: true, desc: '룩 또는 비숍 방향으로 최대 3칸까지 이동합니다.' },
+  ARCHBISHOP: { name: '아치비숍', iconW: '⛪', iconB: '⛪', val: 7, major: true, desc: '비숍과 나이트의 행마법을 모두 합친 기물입니다.' },
+  CHANCELLOR: { name: '챈슬러', iconW: '🏯', iconB: '🏯', val: 8, major: true, desc: '룩과 나이트의 행마법을 모두 합친 기물입니다.' },
+  AMAZON: { name: '아마존', iconW: '👸', iconB: '👸', val: 13, major: true, desc: '퀸과 나이트의 행마법을 모두 가진 최강의 기물입니다.' },
+  NINELINE: { name: '구행', iconW: '🐉', iconB: '🐉', val: 15, major: true, desc: '퀸 + 나이트 + 낙타의 행마법을 모두 구사합니다.' },
+  TENGU: { name: '텐구', iconW: '👺', iconB: '👺', val: 11, major: true, desc: '비숍처럼 이동하며 빈 칸 어디로든 도약할 수 있습니다.' },
+  DRAGON: { name: '드래곤', iconW: '🐲', iconB: '🐲', val: 8, major: true, desc: '룩처럼 이동하며 도착 시 주변 8칸 적에게 화염 피해를 줍니다.' },
+  PRINCESS: { name: '프린세스', iconW: '👑', iconB: '👑', val: 7, major: true, desc: '비숍 + 나이트 + 킹(1칸) 행마를 모두 가집니다.' },
+  JESTER: { name: '광대', iconW: '🃏', iconB: '🃏', val: 6, major: true, desc: '직전 턴에 상대가 움직인 기물의 행마법을 그대로 복사합니다.' },
+  PM: { name: '국무총리', iconW: '📜', iconB: '📜', val: 6, major: true, desc: '킹처럼 1칸 이동하며 룩 방향으로 기물을 뛰어넘어 이동합니다.' },
+  IDOL: { name: '아이돌', iconW: '⭐', iconB: '⭐', val: 7, major: true, desc: '퀸처럼 이동하며 아군 기물에게 활력을 불어넣습니다.' },
+  REAPER: { name: '사신', iconW: '💀', iconB: '💀', val: 8, major: true, desc: '퀸처럼 이동하며 주위에서 기물이 4번 잡히면 즉시 승리합니다.' },
+  POPE: { name: '교황', iconW: '✝️', iconB: '✝️', val: 7, major: true, desc: '비숍처럼 이동하며 주변 8칸 아군 폰에게 비숍 행마를 부여합니다.' },
+  GRAPPLER: { name: '그래플러', iconW: '🪝', iconB: '🪝', val: 10, major: true, desc: '퀸처럼 이동하며 직선상의 적을 끌어당겨 속박합니다.' },
+  DONQUIXOTE: { name: '돈 키호테', iconW: '🗡️', iconB: '🗡️', val: 6, major: true, desc: '룩처럼 돌진하며 풍차나 룩을 잡으면 폭주하여 연속 이동합니다.' },
+  UNICORN: { name: '유니콘', iconW: '🦄', iconB: '🦄', val: 8, major: true, desc: '비숍 + 나이트 + 전방 도약을 구사합니다.' },
+  BERSERKER: { name: '버서커', iconW: '🪓', iconB: '🪓', val: 6, major: true, desc: '룩처럼 이동하며 기물을 잡으면 한 번 더 이동합니다.' },
+  SIREN: { name: '세이렌', iconW: '🧜', iconB: '🧜', val: 6, major: true, desc: '퀸처럼 이동하며 인접한 적 기물을 유혹해 이동을 봉쇄합니다.' },
+  CHEETAH: { name: '치타', iconW: '🐆', iconB: '🐆', val: 7, major: true, desc: '빠른 돌진과 2연속 이동이 가능한 기물입니다.' },
+  CLOCKWORK: { name: '태엽인형', iconW: '🤖', iconB: '🤖', val: 6, major: true, desc: '매 턴 시계방향으로 행마가 전환됩니다.' },
+  RECRUITER: { name: '징집관', iconW: '📯', iconB: '📯', val: 6, major: true, desc: '퀸처럼 이동하며 이동 후 빈 뒷칸에 아군 폰을 소환합니다.' },
+  MAGICALGIRL: { name: '마법소녀', iconW: '🪄', iconB: '🪄', val: 7, major: true, desc: '퀸처럼 이동하며 주변 아군의 부정적 효과를 정화합니다.' },
+  WANDERER: { name: '방랑자', iconW: '🧳', iconB: '🧳', val: 6, major: true, desc: '매 턴 무작위 특수 행마를 얻는 기물입니다.' },
+  SLIME: { name: '슬라임', iconW: '🟢', iconB: '🟢', val: 5, major: true, desc: '킹처럼 이동하며 빈 칸 이동 시 복제 분열합니다.' },
+  PARROT: { name: '앵무새', iconW: '🦜', iconB: '🦜', val: 6, major: true, desc: '인접한 아군 기물의 행마법을 그대로 따라 합니다.' },
+  TRICKSTER: { name: '트릭스터', iconW: '🎭', iconB: '🎭', val: 6, major: true, desc: '나이트 + 비숍 행마를 가지며 적 기물과 위치를 바꿉니다.' },
+  BRUTUS: { name: '브루투스', iconW: '🗡', iconB: '🗡', val: 7, major: true, desc: '강력한 퀸 행마를 가지지만 아군 킹 인접 시 배신할 수 있습니다.' },
+  WIZARD: { name: '마법사', iconW: '🧙', iconB: '🧙', val: 7, major: true, desc: '비숍 + 나이트 행마를 구사합니다.' },
+  LOBSTER: { name: '랍스터', iconW: '🦞', iconB: '🦞', val: 6, major: true, desc: '대각선 및 측면 집게 공격을 구사합니다.' },
+  VIP: { name: '귀빈', iconW: '🎩', iconB: '🎩', val: 6, major: true, desc: '킹 + 나이트 + 알필 행마를 모두 가집니다.' },
+  BEAR: { name: '곰', iconW: '🐻', iconB: '🐻', val: 17, major: true, desc: '퀸 행마 + 주변 8칸 광역 파괴력을 가집니다.' },
+  CUB: { name: '아기곰', iconW: '🧸', iconB: '🧸', val: 2, minor: true, desc: '1칸 이동하며 7수 뒤 거대한 곰으로 성장합니다.' },
+  MANN: { name: '만', iconW: '👤', iconB: '👤', val: 3, minor: true, desc: '킹과 똑같이 주위 8칸으로 1칸씩 이동 및 포획합니다.' },
+  ROYAL_KNIGHT: { name: '로얄 나이트', iconW: '🐴', iconB: '🐴', val: 100, isKing: true, desc: '나이트처럼 이동하는 왕(킹)입니다.' },
+  MERCHANT: { name: '상인', iconW: '💰', iconB: '💰', val: 100, isKing: true, desc: '킹처럼 이동하며 골드로 적 기물을 매수합니다.' },
+  OMEGA: { name: '오메가체스트론', iconW: '🦾', iconB: '🦾', val: 100, major: true, isKing: true, desc: '킹이 탑승한 최종 병기(퀸+나이트+영구 보호)입니다.' },
+  LOG: { name: '통나무', iconW: '🪵', iconB: '🪵', val: 1, desc: '매 턴 앞으로 1칸 자동 전진하며 경로를 뭉갭니다.' },
+  MONSTER: { name: '괴물', iconW: '👾', iconB: '👾', val: 5, desc: '아군 괴물은 조종 가능하며 중립 괴물은 무작위로 배회합니다.' },
+  WALL: { name: '엄폐물', iconW: '🧱', iconB: '🧱', val: 0, wall: true, desc: '이동할 수 없는 장애물입니다.' },
+  CORE: { name: '코어', iconW: '🔋', iconB: '🔋', val: 2, desc: '거신병을 지탱하는 동력원입니다.' },
+  COLOSSUS: { name: '거신병', iconW: '🗿', iconB: '🗿', val: 12, major: true, desc: '퀸처럼 이동하는 거대 병기입니다.' }
+};
+const RULES = {
+  none: { name: '규칙 없음', desc: '기본 증강 체스 규칙으로 진행됩니다.' },
+  accel: { name: '가속', desc: '세 번째 흑 차례 이후 모든 플레이어가 한 턴에 2번씩 행동합니다.' },
+  frozen: { name: '겨울왕국', desc: '3턴마다 양 진영 기물 3개씩 3턴간 얼어붙습니다(4개 이하 시 해제).' },
+  revelation: { name: '계시', desc: '60수까지 승패가 나지 않으면 기물 점수가 더 높은 진영이 승리합니다.' },
+  highway: { name: '고속도로', desc: 'b열과 g열에 고속도로가 설치되어 세로 방향으로 자유롭게 이동/포획합니다.' },
+  highground: { name: '고지전', desc: '중앙 8칸(c4~f5)이 고지대가 되어 해당 칸 기물은 보호 효과를 얻습니다.' },
+  monster: { name: '괴물', desc: '중앙에 중립 괴물이 소환되어 주기적으로 무작위 이동하며 기물을 삼킵니다.' },
+  ctf: { name: '깃발 뽑기', desc: '양측 홈 랭크 깃발 칸에 적 기물이 진입해 1턴 버티면 승리합니다.' },
+  dicegod: { name: '다이스갓', desc: '양 플레이어의 증강 리롤 횟수가 3회로 증가합니다.' },
+  diagonal: { name: '대각선 체스', desc: '양 진영이 보드 대각선 모서리 진형으로 배치되어 시작합니다.' },
+  manner: { name: '매너', desc: '한 번 기물을 잡은 기물은 평범한 이동을 한 번 하기 전까지 다시 잡을 수 없습니다.' },
+  pad: { name: '발판', desc: '5턴마다 무작위 빈칸에 발판이 생기며, 밟은 기물은 한 번 더 움직입니다.' },
+  gacha: { name: '복불복', desc: '폰 프로모션 시 변형 기물을 포함한 무작위 기물로 승격합니다.' },
+  collapse: { name: '붕괴', desc: '20수마다 보드의 가장 바깥쪽 한 겹이 붕괴하여 추락사 처리됩니다.' },
+  blackhole: { name: '블랙홀', desc: '중앙 2x2 구역에 블랙홀이 생성되어 도착한 기물은 즉시 소멸합니다.' },
+  realman: { name: '상남자 모드', desc: '뒤로 갈 수 없고 옆으로는 잡으면서만 이동합니다. 킹이 끝 랭크 도달 시 승리!' },
+  sponsor: { name: '스폰서', desc: '5수마다 무작위 2x2 구역에 상호작용 불가 광고판이 생성됩니다.' },
+  mistake: { name: '실수', desc: '기물을 잡을 때 20% 확률로 실수하여 반대로 공격한 아군 기물이 잡힙니다.' },
+  crown: { name: '왕관', desc: '중앙에 왕관이 배치되며 연속 10수 동안 점령하면 승리합니다.' },
+  cylinder: { name: '원통 체스', desc: 'a열의 왼쪽과 h열의 오른쪽이 서로 원통처럼 이어집니다.' },
+  camo: { name: '위장색', desc: '킹을 제외한 기물이 자기 진영 색과 같은 타일에 서면 은신합니다.' },
+  recycle: { name: '재활용', desc: '폰 프로모션 시 이미 잡힌 아군 기물로만 승격할 수 있습니다.' },
+  chess960: { name: '960 체스', desc: '폰을 제외한 양쪽 뒷줄 기물을 무작위 960 배치로 시작합니다.' },
+  chess32400: { name: '체스 32432400', desc: '폰을 포함한 모든 기물을 무작위로 섞어 배치합니다.' },
+  ascend: { name: '초월', desc: '일반 기물이 적을 직접 잡으면 폰→나이트/비숍→룩→퀸 순으로 진화합니다.' },
+  soccer: { name: '축구공', desc: '중앙에 축구공이 배치되어 인접 기물이 슛을 쏴 경로의 기물을 제거합니다.' },
+  conveyor: { name: '컨베이어', desc: '보드 가장자리 칸의 기물들이 매 수마다 시계방향으로 한 칸씩 강제 이동합니다.' },
+  portal: { name: '포탈', desc: '보드 두 지점에 서로 연결된 포탈이 설치되어 순간이동이 가능합니다.' },
+  saturation: { name: '포화', desc: '한 게임에서 기물을 3개 이상 잡은 기물은 더 이상 포획할 수 없습니다.' },
+  bomb: { name: '폭탄', desc: '중앙에 폭탄이 설치되며 밟으면 해당 가로·세로줄의 모든 기물이 폭사합니다.' }
+};
+const OPENING_CARDS = [
+  { id: 'op_squire', name: '견습 기사단', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '🛡', desc: '획득 시 양쪽 끝 두 파일(a, b, g, h)의 폰을 종자로 변경합니다.' },
+  { id: 'op_guard', name: '근위병', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '⚔', desc: '킹 파일(e파일)의 폰을 전후좌우 이동 가능한 광신도로 변경합니다.' },
+  { id: 'op_berolina', name: '전환', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '△', desc: '모든 아군 폰을 대각선으로 이동하고 직선으로 잡는 베롤리나 폰으로 변경합니다.' },
+  { id: 'op_fanatic', name: '집단 광기', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '✝', desc: '모든 아군 폰을 전후좌우 이동하는 광신도로 변경합니다.' },
+  { id: 'op_alfil', name: '코끼리 탈출', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '🐘', desc: 'a3, h3(흑은 a6, h6) 칸에 대각선 2칸 도약 기물 알필 2개를 소환합니다.' },
+  { id: 'op_qcav', name: '퀸의 기병대', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '♞', desc: '퀸 파일(d파일)의 폰을 나이트로 변경합니다.' },
+  { id: 'op_london', name: '런던 시스템', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '🏛', desc: '중앙 폰과 비숍·나이트를 견고한 런던 시스템 진형으로 전진 배치합니다.' },
+  { id: 'op_rocket', name: '로켓', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '🚀', desc: '아군 룩이 각각 첫 이동에 한해 아마존(퀸+나이트)처럼 이동할 수 있습니다.' },
+  { id: 'op_citadel', name: '성채', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '🏰', desc: '킹사이드 비숍을 룩으로 변경합니다.' },
+  { id: 'op_koth', name: '언덕의 왕', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '⛰', desc: '킹이 보드 중앙 4칸에 들어가면 아마존처럼 움직일 수 있습니다.' },
+  { id: 'op_capital', name: '천도', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '🔄', desc: '아군 킹과 무작위 아군 룩 하나의 위치를 서로 바꾸고 시작합니다.' },
+  { id: 'op_checker', name: '체커', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '⚪', desc: 'a3, b3, g3, h3(흑은 6랭크) 칸에 체커 4개를 소환합니다.' },
+  { id: 'op_rogue', name: '도적', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '🗡', desc: '아군 퀸에게 원거리 공격 면역(잠복)을 부여합니다.' },
+  { id: 'op_sprint', name: '질주', phase: 'OPENING', type: 'PASSIVE', rarity: 'RARE', icon: '💨', desc: '아군 폰이 첫 번째 이동으로 최대 3칸까지 전진할 수 있습니다.' },
+  { id: 'op_early', name: '조기 진급', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '🎖', desc: '아군 폰의 프로모션 랭크가 2칸 내려옵니다.' },
+  { id: 'op_dutch', name: '네덜란드', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '🎡', desc: '모든 아군 룩과 마이너 기물을 풍차로 변경하고 시작합니다.' },
+  { id: 'op_false', name: '부정출발', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '⚡', desc: '아군 폰들이 1칸 전진한 유리한 위치에서 시작합니다.' },
+  { id: 'op_princess', name: '프린세스', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '👑', desc: '무작위 아군 룩 하나를 프린세스로 변경합니다.' },
+  { id: 'op_iqp', name: 'IQP', phase: 'OPENING', type: 'PASSIVE', rarity: 'EPIC', icon: '💥', desc: '상대의 e폰과 c폰을 모두 제거합니다.' },
+  { id: 'op_nineline', name: '구행', phase: 'OPENING', type: 'PASSIVE', rarity: 'LEGEND', icon: '🐉', desc: '모든 아군 룩을 희생하고 퀸을 구행으로 변경합니다.' },
+  { id: 'op_tengu', name: '텐구', phase: 'OPENING', type: 'PASSIVE', rarity: 'LEGEND', icon: '👺', desc: '모든 아군 비숍을 희생하고 퀸을 텐구로 변경합니다.' },
+  { id: 'op_horde', name: '호드', phase: 'OPENING', type: 'PASSIVE', rarity: 'LEGEND', icon: '🌊', desc: '킹 외 기물을 제거하고 킹과 24개의 폰 대군으로 전환합니다.' },
+  { id: 'op_colossus', name: '메가체스트론', phase: 'OPENING', type: 'PASSIVE', rarity: 'LEGEND', icon: '🗿', desc: '모든 아군 폰을 제거하고 코어 4개와 거신병을 소환합니다.' },
+  { id: 'op_merchant', name: '상인 조합', phase: 'OPENING', type: 'PASSIVE', rarity: 'LEGEND', icon: '💰', desc: '아군 킹을 상인으로 변경하여 주기적으로 적 기물을 매수합니다.' },
+  { id: 'op_capture', name: '생포', phase: 'OPENING', type: 'PASSIVE', rarity: 'LEGEND', icon: '🕸', desc: '내 턴 시작 시 상대 킹 주변 8칸에 아군 기물이 4개 이상이면 즉시 승리합니다.' }
+];
+const MIDDLE_CARDS = [
+  { id: 'md_windmill', name: '풍차', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_rb', rarity: 'RARE', icon: '🎡', desc: '아군 비숍 또는 룩 하나를 선택해 풍차로 변경합니다.' },
+  { id: 'md_jester', name: '광대', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_queen', rarity: 'RARE', icon: '🃏', desc: '아군 퀸 하나를 선택해 직전 상대 기물을 따라 하는 광대로 변경합니다.' },
+  { id: 'md_deceive', name: '기만', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'RARE', icon: '🛡', desc: '사용 즉시 상대 킹에게 3수 동안 보호 배리어를 부여합니다.' },
+  { id: 'md_knightmate', name: '나이트메이트', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '🐴', desc: '아군 킹을 로얄 나이트로, 모든 아군 나이트를 만으로 변경합니다.' },
+  { id: 'md_swapking', name: '바꿔치기', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_pawn', rarity: 'RARE', icon: '🔁', desc: '아군 폰 하나를 선택해 아군 킹과 즉시 위치를 바꿉니다.' },
+  { id: 'md_split', name: '분해', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_queen', rarity: 'RARE', icon: '✂', desc: '아군 퀸 하나를 선택해 룩과 비숍 두 기물로 분해합니다.' },
+  { id: 'md_pm', name: '입헌군주제', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_queen', rarity: 'EPIC', icon: '📜', desc: '아군 퀸 하나를 선택해 국무총리로 변경합니다.' },
+  { id: 'md_stealth', name: '잠복', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_any', rarity: 'RARE', icon: '🌫', desc: '아군 기물 하나를 선택해 원거리 공격에 면역인 잠복 상태로 만듭니다.' },
+  { id: 'md_dice', name: '주사위', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'RARE', icon: '🎲', desc: '주사위를 굴려 나온 종류의 상대 기물을 2수 동안 얼려 봉인합니다.' },
+  { id: 'md_log', name: '통나무', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_pawn', rarity: 'RARE', icon: '🪵', desc: '아군 폰 하나를 선택해 매 턴 전진하며 밀어버리는 통나무로 변경합니다.' },
+  { id: 'md_panic', name: '패닉', phase: 'MIDDLE', type: 'ACTIVE', target: 'enemy_nonking', rarity: 'RARE', icon: '😱', desc: '적군 기물 하나를 선택해 이동 범위 내 무작위 칸으로 강제 이동시킵니다.' },
+  { id: 'md_blackbox', name: '검은 상자', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '⬛', desc: '사용 시 무작위 액티브 증강 카드 하나를 즉시 발동합니다.' },
+  { id: 'md_ram', name: '공성추', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_minor', rarity: 'RARE', icon: '🐏', desc: '아군 마이너 피스 하나를 선택해 공성추로 변경합니다.' },
+  { id: 'md_pray', name: '기도', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'RARE', icon: '🙏', desc: '획득 시 모든 아군 나이트를 비숍으로 변경합니다.' },
+  { id: 'md_captain', name: '기사단장', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_knight', rarity: 'EPIC', icon: '🎖', desc: '아군 나이트 하나를 선택해 기사단장으로 변경합니다.' },
+  { id: 'md_rider', name: '기수', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_pawn', rarity: 'RARE', icon: '🏇', desc: '아군 폰 하나를 선택해 기수로 변경합니다.' },
+  { id: 'md_lightning', name: '번개', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '⚡', desc: '보드 위 무작위 3칸에 벼락을 떨어뜨려 해당 칸의 비킹 기물을 제거합니다.' },
+  { id: 'md_blizzard', name: '블리자드', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'RARE', icon: '❄', desc: '사용 시 아군 및 상대방 킹을 모두 3수 동안 얼립니다.' },
+  { id: 'md_alekhine', name: '알레킨의 머신건', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '🔫', desc: '모든 아군 룩과 퀸에게 영구 보호막을 부여합니다.' },
+  { id: 'md_pawnstorm', name: '폰 스톰', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'RARE', icon: '🌪', desc: '모든 아군 폰을 가능한 한 1칸씩 즉시 전진시킵니다.' },
+  { id: 'md_berserker', name: '버서커', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'EPIC', icon: '🪓', desc: '획득 시 무작위 아군 룩 하나를 버서커로 변경합니다.' },
+  { id: 'md_missionary', name: '선교사', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_bishop', rarity: 'EPIC', icon: '📿', desc: '아군 비숍 하나를 선택해 선교사로 변경합니다.' },
+  { id: 'md_siren', name: '세이렌', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'EPIC', icon: '🧜', desc: '획득 시 무작위 아군 룩 하나를 세이렌으로 변경합니다.' },
+  { id: 'md_vortex', name: '소용돌이', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '🌀', desc: '폰과 킹을 제외한 모든 적 기물의 위치를 서로 뒤섞습니다.' },
+  { id: 'md_boxing', name: '체스복싱', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'RARE', icon: '🥊', desc: '획득 시 무작위 아군 폰 2개를 복서로 변경합니다.' },
+  { id: 'md_cheetah', name: '치타', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'EPIC', icon: '🐆', desc: '획득 시 무작위 아군 룩 하나를 치타로 변경합니다.' },
+  { id: 'md_paladin', name: '팔라딘', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_knight', rarity: 'EPIC', icon: '⚜', desc: '아군 나이트 하나를 선택해 팔라딘으로 변경합니다.' },
+  { id: 'md_grasshopper', name: '그래스호퍼', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_minor', rarity: 'RARE', icon: '🦗', desc: '마이너 피스 하나를 선택해 그래스호퍼로 변화시킵니다.' },
+  { id: 'md_dragon', name: '드래곤', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_rook', rarity: 'EPIC', icon: '🐲', desc: '아군 룩 하나를 선택해 드래곤으로 변경합니다.' },
+  { id: 'md_tomb', name: '무덤', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_minor', rarity: 'RARE', icon: '🪦', desc: '아군 마이너 피스 하나를 선택해 무덤으로 변경합니다.' },
+  { id: 'md_idol', name: '아이돌', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_queen', rarity: 'EPIC', icon: '⭐', desc: '아군 퀸 하나를 선택해 아이돌로 변경합니다.' },
+  { id: 'md_monsignor', name: '몬시뇰', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'EPIC', icon: '⛪', desc: '모든 아군 비숍을 아치비숍(몬시뇰)으로 변경합니다.' },
+  { id: 'md_bongcloud', name: '봉클라우드', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'RARE', icon: '☁', desc: '아군 킹이 즉시 2칸 전진합니다(경로가 비어있어야 함).' },
+  { id: 'md_freeze3', name: '빙결', phase: 'MIDDLE', type: 'ACTIVE', target: 'none', rarity: 'RARE', icon: '🧊', desc: '무작위 상대 기물 3개를 3수 동안 얼립니다.' },
+  { id: 'md_greekgift', name: '그릭 기프트', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_bishop', rarity: 'EPIC', icon: '🎁', desc: '아군 비숍 하나를 희생하고 상대 킹 주변 8칸의 적 폰을 모두 제거합니다.' },
+  { id: 'md_cannon', name: '동방견문록', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_minor', rarity: 'RARE', icon: '💣', desc: '아군 마이너 기물 하나를 선택해 샹치 포로 변경합니다.' },
+  { id: 'md_magical', name: '마법소녀', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_rook', rarity: 'EPIC', icon: '🪄', desc: '아군 룩 하나를 선택해 마법소녀로 변경합니다.' },
+  { id: 'md_reaper', name: '사신', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_queen', rarity: 'LEGEND', icon: '💀', desc: '아군 퀸 하나를 선택해 사신으로 변경합니다.' },
+  { id: 'md_slime', name: '슬라임', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_rook', rarity: 'EPIC', icon: '🟢', desc: '아군 룩 하나를 선택해 분열하는 슬라임으로 변경합니다.' },
+  { id: 'md_alibaba', name: '알리바바', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'EPIC', icon: '🐪', desc: '모든 아군 나이트를 낙타(알리바바)로 변경합니다.' },
+  { id: 'md_parrot', name: '앵무새', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_rook', rarity: 'RARE', icon: '🦜', desc: '아군 룩 하나를 선택해 앵무새로 변경합니다.' },
+  { id: 'md_religion', name: '종교 승리', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'LEGEND', icon: '✝', desc: '아군 비숍이 상대방보다 3개 이상 많으면 즉시 승리합니다.' },
+  { id: 'md_archbishop', name: '아치비숍', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_bishop', rarity: 'EPIC', icon: '⛪', desc: '아군 비숍 하나를 선택해 아치비숍으로 진화시킵니다.' },
+  { id: 'md_chancellor', name: '챈슬러', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_rook', rarity: 'EPIC', icon: '🏯', desc: '아군 룩 하나를 선택해 챈슬러로 진화시킵니다.' },
+  { id: 'md_amazon', name: '아마존', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_queen', rarity: 'LEGEND', icon: '👸', desc: '아군 퀸 하나를 선택해 최강 기물 아마존으로 진화시킵니다.' },
+  { id: 'md_wizard', name: '마법사', phase: 'MIDDLE', type: 'ACTIVE', target: 'ally_queen', rarity: 'EPIC', icon: '🧙', desc: '아군 퀸 하나를 선택해 마법사로 변경합니다.' },
+  { id: 'md_mongol', name: '몽골리안 갬빗', phase: 'MIDDLE', type: 'PASSIVE', rarity: 'LEGEND', icon: '🐎', desc: '획득 시 킹을 제외한 모든 아군 기물을 나이트로 변경합니다.' }
+];
+const END_CARDS = [
+  { id: 'ed_exch', name: '강제 교환', phase: 'END', type: 'ACTIVE', target: 'ally_nonking', rarity: 'EPIC', icon: '⚖', desc: '아군 기물 하나를 희생하고 같은 종류의 무작위 상대 기물 하나를 처형합니다.' },
+  { id: 'ed_icbm', name: 'ICBM', phase: 'END', type: 'ACTIVE', target: 'ally_queen', rarity: 'LEGEND', icon: '🚀', desc: '아군 퀸 하나를 희생해 상대 퀸 위치와 주위 3x3 구역을 초토화합니다.' },
+  { id: 'ed_zealot', name: '결사대', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'RARE', icon: '🔥', desc: '아군 폰 최대 3개를 광신도로 변경합니다.' },
+  { id: 'ed_twisted', name: '뒤틀린 소환', phase: 'END', type: 'ACTIVE', target: 'ally_queen', rarity: 'EPIC', icon: '👾', desc: '아군 퀸 하나를 희생하고 그 자리에 아군 괴물을 소환합니다.' },
+  { id: 'ed_mill', name: '방앗간', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '🎡', desc: '킹을 제외한 무작위 상대 기물 3개를 풍차로 변경합니다.' },
+  { id: 'ed_wall', name: '엄폐물 설치', phase: 'END', type: 'ACTIVE', target: 'empty_sq', rarity: 'RARE', icon: '🧱', desc: '빈 칸을 골라 가로 3칸짜리 엄폐물을 설치합니다.' },
+  { id: 'ed_lobster', name: '랍스터', phase: 'END', type: 'ACTIVE', target: 'empty_sq', rarity: 'EPIC', icon: '🦞', desc: '빈 칸을 선택해 강력한 랍스터 기물을 소환합니다.' },
+  { id: 'ed_ultimate', name: '최종병기', phase: 'END', type: 'PASSIVE', rarity: 'LEGEND', icon: '👸', desc: '아군 폰이 끝 랭크에 도달하면 최강 기물 아마존으로 승진합니다.' },
+  { id: 'ed_gale', name: '강풍', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '🌬', desc: '주변 8칸에 다른 기물이 없어 홀로 떨어진 비킹 기물을 모두 날려 제거합니다.' },
+  { id: 'ed_exile', name: '유배', phase: 'END', type: 'ACTIVE', target: 'enemy_nonking', rarity: 'RARE', icon: '🔙', desc: '상대 기물 하나를 시작 위치(또는 끝 랭크)로 강제 추방합니다.' },
+  { id: 'ed_brutus', name: '브루투스', phase: 'END', type: 'PASSIVE', rarity: 'EPIC', icon: '🗡', desc: '획득 시 무작위 아군 룩을 브루투스로 변경합니다.' },
+  { id: 'ed_unicorn', name: '유니콘', phase: 'END', type: 'ACTIVE', target: 'ally_rook', rarity: 'EPIC', icon: '🦄', desc: '아군 룩 하나를 선택해 유니콘으로 변경합니다.' },
+  { id: 'ed_occupy', name: '점령', phase: 'END', type: 'PASSIVE', rarity: 'LEGEND', icon: '🚩', desc: '보드의 네 꼭짓점에 모두 아군 기물이 존재하면 즉시 승리합니다.' },
+  { id: 'ed_vip', name: '귀빈', phase: 'END', type: 'ACTIVE', target: 'any_pawn', rarity: 'RARE', icon: '🎩', desc: '폰 하나를 선택해 귀빈 기물로 변경합니다.' },
+  { id: 'ed_othello', name: '오델로', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '⚫', desc: '가로/세로 줄에서 아군 기물 2개 사이에 끼인 상대 기물을 모두 전향시킵니다.' },
+  { id: 'ed_awaken', name: '각성', phase: 'END', type: 'ACTIVE', target: 'ally_knight', rarity: 'LEGEND', icon: '⚡', desc: '아군 나이트 하나를 선택해 아마존으로 각성시킵니다.' },
+  { id: 'ed_mindctrl', name: '마인드 컨트롤', phase: 'END', type: 'ACTIVE', target: 'enemy_nonking', rarity: 'LEGEND', icon: '🧠', desc: '상대 비킹 기물 하나를 아군으로 영구 전향시킵니다.' },
+  { id: 'ed_extinct', name: '멸종', phase: 'END', type: 'ACTIVE', target: 'ally_minor', rarity: 'EPIC', icon: '☄', desc: '아군 마이너 피스 하나를 선택해 같은 종류의 모든 기물을 보드에서 삭제합니다.' },
+  { id: 'ed_cub', name: '아기곰', phase: 'END', type: 'ACTIVE', target: 'ally_queen', rarity: 'EPIC', icon: '🧸', desc: '아군 퀸 하나를 희생하고 7수 뒤 거대 곰으로 진화하는 아기곰을 소환합니다.' },
+  { id: 'ed_gomoku', name: '오목', phase: 'END', type: 'PASSIVE', rarity: 'LEGEND', icon: '⭕', desc: '아군 기물이 가로·세로·대각선으로 5개 연속 정렬되는 순간 승리합니다.' },
+  { id: 'ed_dream', name: '일장춘몽', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '💤', desc: '상대방의 모든 변형·프로모션 기물을 평범한 폰으로 되돌립니다.' },
+  { id: 'ed_draft', name: '징집', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'RARE', icon: '🪖', desc: '비어있는 아군 2랭크 중앙 4칸(c~f파일)에 폰을 소환합니다.' },
+  { id: 'ed_emperor', name: '황제', phase: 'END', type: 'PASSIVE', rarity: 'EPIC', icon: '👑', desc: '아군 킹이 상대 폰 계열 기물에게 잡히지 않는 절대 위엄을 얻습니다.' },
+  { id: 'ed_darkmagic', name: '흑마법', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '🔮', desc: '아군 킹 옆 빈칸에 아군 괴물을 소환합니다.' },
+  { id: 'ed_hope', name: '희망', phase: 'END', type: 'PASSIVE', rarity: 'LEGEND', icon: '✨', desc: '내 턴 시작 시 남은 아군 기물이 킹 포함 2개 이하라면 역전 승리합니다.' },
+  { id: 'ed_caravan', name: '대상단', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'EPIC', icon: '🐪', desc: '적 기물 수와 같아질 때까지 무작위 빈칸에 아군 낙타를 소환합니다.' },
+  { id: 'ed_racing', name: '레이싱 킹', phase: 'END', type: 'PASSIVE', rarity: 'LEGEND', icon: '🏁', desc: '아군 킹이 반대편 끝 랭크에 도달하면 즉시 승리합니다.' },
+  { id: 'ed_omega', name: '오메가체스트론', phase: 'END', type: 'ACTIVE', target: 'none', rarity: 'LEGEND', icon: '🦾', desc: '킹 외 아군 기물을 모두 합체시켜 최강 병기 오메가체스트론으로 진화합니다.' },
+  { id: 'ed_highlander', name: '하이랜더', phase: 'END', type: 'PASSIVE', rarity: 'LEGEND', icon: '⚔', desc: '아군 기물이 4종류 이상이고 중복 종류가 하나도 없으면 즉시 승리합니다.' }
+];
+const ALL_CARDS = [...OPENING_CARDS, ...MIDDLE_CARDS, ...END_CARDS];
 
-  <script>
+let state = {
+  screen: 'lobby',
+  vsMode: 'ai',
+  gameMode: 'normal',
+  humanSide: 'w',
+  aiDifficulty: 'normal',
+  activeRule: 'none',
+  board: [],
+  turn: 'w',
+  halfMoves: 0,
+  actionsLeft: 1,
+  selected: null,
+  validMoves: [],
+  lastMove: null,
+  lastMovedType: { w: null, b: null },
+  decks: { w: [], b: [] },
+  rerolls: { w: 1, b: 1 },
+  draftQueue: [],
+  draftChoices: [],
+  draftPicksLeft: 1,
+  draftPeek: false,
+  targetingCard: null,
+  activeTab: 'my',
+  history: [],
+  logs: [],
+  gameOver: false,
+  timers: { truce: 0, crownHold: { w: 0, b: 0 } },
+  effects: {
+    sprint: { w: false, b: false },
+    earlyPromo: { w: false, b: false },
+    koth: { w: false, b: false },
+    rocket: { w: false, b: false },
+    emperor: { w: false, b: false },
+    ultimatePromo: { w: false, b: false }
+  }
+};
 
-    const COLORS = { WHITE: 'white', BLACK: 'black' };
-    const OPPONENT = { white: 'black', black: 'white' };
-    const PIECE_TYPES = {
-      PAWN: 'pawn', ROOK: 'rook', KNIGHT: 'knight', BISHOP: 'bishop', QUEEN: 'queen', KING: 'king',
-      bigshop: 'bigshop', teleporter: 'teleporter', merchant: 'merchant', assassin: 'assassin', guardian: 'guardian', bomber: 'bomber'
-    };
-    const PIECE_SYMBOLS = {
-      white: { pawn: '♙', rook: '♖', knight: '♘', bishop: '♗', queen: '♕', king: '♔', bigshop: '♗', teleporter: '♖', merchant: '♙', assassin: '♘', guardian: '♔', bomber: '♙' },
-      black: { pawn: '♟', rook: '♜', knight: '♞', bishop: '♝', queen: '♛', king: '♚', bigshop: '♝', teleporter: '♜', merchant: '♟', assassin: '♞', guardian: '♚', bomber: '♟' }
-    };
-    const PIECE_LABELS = {
-      pawn: '폰', rook: '룩', knight: '나이트', bishop: '비숍', queen: '퀸', king: '킹',
-      bigshop: '빅숍', teleporter: '전송탑', merchant: '유랑상인', assassin: '암살자', guardian: '수호자', bomber: '폭격병'
-    };
-    const PIECE_VALUES = { pawn: 1, rook: 5, knight: 3, bishop: 3, queen: 9, king: 100, bigshop: 5, teleporter: 4, merchant: 3, assassin: 5, guardian: 4, bomber: 4 };
+function createPiece(type, color) {
+  return {
+    type,
+    color,
+    moved: false,
+    shield: 0,
+    frozen: 0,
+    stealth: false,
+    kills: 0,
+    age: 0,
+    rocketUsed: false
+  };
+}
 
-    // 카드 하단 및 백과사전에 표시될 특수 기물 상세 정보
-    const SPECIAL_PIECE_INFO = {
-      bigshop: { name: '빅숍', icon: '♗', score: 5, desc: '기존 비숍의 대각선 행마에 더해 킹처럼 상하좌우·대각선 1칸 이동 및 포획이 가능합니다.' },
-      teleporter: { name: '전송탑', icon: '♖', score: 4, desc: '상하좌우 1칸 이동하며, 액티브 스킬로 아군 기물과 위치를 즉시 맞바꿀 수 있습니다.' },
-      merchant: { name: '유랑상인', icon: '♙', score: 3, desc: '상하좌우 1칸 이동하며, 4턴 생존할 때마다 아군 킹에게 보호막 1회를 자동 부여합니다.' },
-      assassin: { name: '암살자', icon: '♘', score: 5, desc: '나이트 행마 + 대각선 1칸 이동이 가능하며, 은신(원거리 공격 면역)과 30% 회피율을 보유합니다.' },
-      guardian: { name: '수호자', icon: '♔', score: 4, desc: '8방향 1칸 이동하며 보호막 2회를 보유하고, 소환 시 인접 아군에게 보호막 1회를 부여합니다.' },
-      bomber: { name: '폭격병', icon: '♙', score: 4, desc: '대각선 1칸 이동 및 2칸 앞 직선 도약 포획이 가능하며, 포획 시 주변 적 1기를 기절시킵니다.' }
-    };
+function initStandardBoard() {
+  const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+  const backRow = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+  for (let c = 0; c < 8; c++) {
+    b[0][c] = createPiece(backRow[c], 'b');
+    b[1][c] = createPiece('P', 'b');
+    b[6][c] = createPiece('P', 'w');
+    b[7][c] = createPiece(backRow[c], 'w');
+  }
+  return b;
+}
 
-    // 시작 규칙 8종
-    const START_RULES = Array.of(
-      { id: 'rule_standard', name: '표준 증강전', desc: '기본 체스 규칙에 1턴·4턴·9턴·15턴마다 증강 카드를 선택하는 정통 모드입니다.' },
-      { id: 'rule_double_pawn', name: '전진 배치', desc: '모든 폰이 첫 이동 여부와 상관없이 언제든 2칸 전진할 수 있습니다.' },
-      { id: 'rule_royal_guard', name: '왕실 근위대', desc: '양쪽 킹이 파괴 방어 보호막 1회를 얻고, 상하좌우 2칸 이동이 가능해집니다.' },
-      { id: 'rule_bloodlust', name: '피의 축제', desc: '상대 기물을 잡은 기물은 즉시 1회 추가 이동(포획 불가) 기회를 얻습니다.' },
-      { id: 'rule_swift_knight', name: '질풍 기병전', desc: '양 플레이어의 모든 나이트가 기본 회피율 25%와 보호막 1회를 가지고 시작합니다.' },
-      { id: 'rule_arcane_chaos', name: '비전 폭주', desc: '양 플레이어가 1턴 시작 시 일반 증강 1장을 추가로 더 뽑고 시작합니다.' },
-      { id: 'rule_fortress', name: '철벽 요새전', desc: '양 플레이어의 모든 룩과 중앙(d, e열) 폰이 보호막 1회를 보유한 채 시작합니다.' },
-      { id: 'rule_assassin_night', name: '그림자 밤', desc: '양 플레이어의 퀸이 [암살자]로 교체되어 은신과 기습 위주의 전투가 펼쳐집니다.' }
-    );
+function addLog(msg) {
+  state.logs.unshift(`[${state.halfMoves}수] ${msg}`);
+  renderLogs();
+}
 
-    // 각 증강 카드의 고유 SVG 일러스트 생성 (증강체스 카드 아트워크 재현)
-    function getAugmentArtwork(aug) {
-      const palettes = {
-        rule: ['#311042', '#7e22ce', '#f59e0b'],
-        opening: ['#064e3b', '#10b981', '#fde047'],
-        middle: ['#1e3a8a', '#3b82f6', '#38bdf8'],
-        end: ['#7f1d1d', '#ef4444', '#fbbf24'],
-        piece: ['#78350f', '#f59e0b', '#fef08a']
-      };
-      const pal = palettes[aug.category] || palettes.opening;
-      const c1 = pal.at(0), c2 = pal.at(1), c3 = pal.at(2);
-      const sym = aug.artIcon || '♕';
+function addHistory(text, isAug = false) {
+  state.history.push({ text, isAug });
+  renderHistory();
+}
 
-      return `
-        <svg viewBox="0 0 240 90" width="100%" height="100%" xmlns="http://w3.org">
-          <defs>
-            <linearGradient id="g_${aug.id}" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="${c1}" />
-              <stop offset="100%" stop-color="#090d16" />
-            </linearGradient>
-          </defs>
-          <rect width="240" height="90" fill="url(#g_${aug.id})" />
-          <g opacity="0.22" stroke="${c2}" stroke-width="1.5">
-            <line x1="0" y1="30" x2="240" y2="30" />
-            <line x1="0" y1="60" x2="240" y2="60" />
-            <line x1="60" y1="0" x2="60" y2="90" />
-            <line x1="120" y1="0" x2="120" y2="90" />
-            <line x1="180" y1="0" x2="180" y2="90" />
-          </g>
-          <circle cx="120" cy="45" r="32" fill="${c2}" opacity="0.25" />
-          <circle cx="120" cy="45" r="24" fill="none" stroke="${c3}" stroke-width="2" stroke-dasharray="4 3" />
-          <text x="120" y="57" text-anchor="middle" font-size="36" fill="#ffffff" stroke="#000" stroke-width="1">${sym}</text>
-          <polygon points="18,14 23,24 13,24" fill="${c3}" opacity="0.7" />
-          <polygon points="222,76 227,66 217,66" fill="${c3}" opacity="0.7" />
-        </svg>
-      `;
-    }
+function inBounds(r, c) {
+  return r >= 0 && r < 8 && c >= 0 && c < 8;
+}
+function isCollapsed(r, c) {
+  if (state.activeRule !== 'collapse') return false;
+  const layer = Math.floor(state.halfMoves / 20);
+  if (layer <= 0) return false;
+  return r < layer || r >= 8 - layer || c < layer || c >= 8 - layer;
+}
 
-    const CATEGORY_LABELS = { opening: '오프닝', middle: '미들', end: '엔드', piece: '특수기물' };
+function canCaptureTarget(attacker, defender) {
+  if (!defender || defender.wall) return false;
+  if (defender.color === attacker.color) return false;
+  if (state.timers.truce > 0) return false;
+  if (state.activeRule === 'saturation' && attacker.kills >= 3) return false;
+  if (state.activeRule === 'manner' && attacker.mustRest) return false;
+  if (defender.isKing && state.effects.emperor[defender.color] && PIECES[attacker.type]?.pawnLike) return false;
+  if (defender.shield > 0 && attacker.type !== 'KILLER' && attacker.type !== 'RAM') return false;
+  return true;
+}
 
-    const AUGMENT_POOL = Array.of(
-      // --- 오프닝 증강 ---
-      { id: 'open_vanguard', category: 'opening', artIcon: '🛡️', name: '선봉대 출격', desc: '중앙(d, e열) 아군 폰 2개에 보호막 1회를 부여하고 즉시 1칸 전진시킵니다.', turnCost: false,
-        onSelect: (c) => {
-          const pr = c === COLORS.WHITE ? 6 : 1, dir = c === COLORS.WHITE ? -1 : 1;
-          Array.of(3, 4).forEach(col => {
-            const p = getCell(GameState.board, pr, col);
-            if (p && p.color === c) { p.shield += 1; if (!getCell(GameState.board, pr + dir, col)) { setCell(GameState.board, pr + dir, col, p); setCell(GameState.board, pr, col, null); p.hasMoved = true; } }
-          });
-        }
-      },
-      { id: 'open_scout_knight', category: 'opening', artIcon: '🐎', name: '정찰 기병대', desc: '아군 나이트들에게 1턴간 은신과 기본 회피율 25%를 부여합니다.', turnCost: false,
-        onSelect: (c) => { eachPlayerPiece(c, p => { if (p.type === PIECE_TYPES.KNIGHT) { p.stealthed = true; p.evasion = Math.max(p.evasion, 0.25); } }); }
-      },
-      { id: 'open_royal_blessing', category: 'opening', artIcon: '👑', name: '왕실의 축복', desc: '아군 킹과 퀸에게 파괴 방어 보호막 1회를 즉시 부여합니다.', turnCost: false,
-        onSelect: (c) => { eachPlayerPiece(c, p => { if (p.type === PIECE_TYPES.KING || p.type === PIECE_TYPES.QUEEN) p.shield += 1; }); }
-      },
-      { id: 'open_tactical_swap', category: 'opening', artIcon: '🔄', name: '전술적 재배치', desc: '➡ 아군 기물 2개의 위치를 서로 맞바꿉니다. (쿨타임 3턴)', turnCost: true, cooldown: 3, currentCd: 0 },
+function getValidMoves(r, c) {
+  const p = state.board[r][c];
+  if (!p || p.wall || p.frozen > 0 || isCollapsed(r, c)) return [];
+  const moves = [];
+  const dir = p.color === 'w' ? -1 : 1;
 
-      // --- 미들 증강 ---
-      { id: 'mid_thunder_strike', category: 'middle', artIcon: '⚡', name: '낙뢰 강타', desc: '➡ 적 기물 1개를 선택하여 2턴간 행동 불가(기절) 상태로 만듭니다. (쿨타임 4턴, 킹 제외)', turnCost: true, cooldown: 4, currentCd: 0 },
-      { id: 'mid_iron_fortress', category: 'middle', artIcon: '🏰', name: '철벽 방어', desc: '현재 살아있는 모든 아군 룩과 폰에게 파괴 방어 보호막 1회를 부여합니다.', turnCost: false,
-        onSelect: (c) => { eachPlayerPiece(c, p => { if (p.type === PIECE_TYPES.ROOK || p.type === PIECE_TYPES.PAWN) p.shield += 1; }); }
-      },
-      { id: 'mid_shadow_veil', category: 'middle', artIcon: '🌑', name: '그림자 장막', desc: '➡ 아군 기물 1개를 선택해 은신 상태와 보호막 1회를 부여합니다. (쿨타임 3턴)', turnCost: true, cooldown: 3, currentCd: 0 },
-      { id: 'mid_time_warp', category: 'middle', artIcon: '⏳', name: '시간 왜곡', desc: '이번 턴에 기물 이동 후 1번 더 행동할 수 있는 추가 턴을 즉시 예약합니다. (1회용)', turnCost: false, singleUse: true, used: false },
-
-      // --- 엔드 증강 ---
-      { id: 'end_resurrection', category: 'end', artIcon: '💀', name: '사령술: 부활', desc: '➡ 잡혔던 아군 기물 중 가장 점수가 높은 기물 1개를 보호막 1회와 함께 부활시킵니다. (1회용)', turnCost: true, singleUse: true, used: false },
-      { id: 'end_royal_wrath', category: 'end', artIcon: '⚔️', name: '국왕의 진노', desc: '아군 킹이 퀸처럼 상하좌우 및 대각선 모든 방향으로 2칸까지 이동 및 포획할 수 있게 됩니다.', turnCost: false, onSelect: () => {} },
-      { id: 'end_promotion_wave', category: 'end', artIcon: '🎺', name: '총동원령', desc: '모든 아군 폰이 즉시 1칸 전진하며, 마지막 줄에 도달하면 퀸으로 승급합니다.', turnCost: false,
-        onSelect: (c) => {
-          const dir = c === COLORS.WHITE ? -1 : 1;
-          const rows = c === COLORS.WHITE ? Array.of(1, 2, 3, 4, 5, 6) : Array.of(6, 5, 4, 3, 2, 1);
-          rows.forEach(r => { for (let col = 0; col < 8; col++) {
-            const p = getCell(GameState.board, r, col);
-            if (p && p.color === c && p.type === PIECE_TYPES.PAWN && inBounds(r + dir, col) && !getCell(GameState.board, r + dir, col)) {
-              setCell(GameState.board, r + dir, col, p); setCell(GameState.board, r, col, null); p.hasMoved = true;
-              if (r + dir === 0 || r + dir === 7) p.type = PIECE_TYPES.QUEEN;
-            }
-          }});
-        }
-      },
-
-      // --- 특수 기물 증강 (spawnsPiece 속성으로 하단 아이콘/설명/점수 자동 표시) ---
-      { id: 'piece_bigshop', category: 'piece', artIcon: '♗', spawnsPiece: 'bigshop', name: '특수 기물: 빅숍', desc: '아군 비숍 1개를 [빅숍]으로 진화시키고 보호막 1회를 부여합니다. (비숍이 없으면 빈 칸 소환)', turnCost: false,
-        onSelect: (c) => upgradeOrSpawnPiece(c, PIECE_TYPES.BISHOP, PIECE_TYPES.bigshop, { shield: 1 })
-      },
-      { id: 'piece_teleporter', category: 'piece', artIcon: '♖', spawnsPiece: 'teleporter', name: '특수 기물: 전송탑', desc: '아군 룩 1개를 [전송탑]으로 변경하고 [공간 도약] 액티브 스킬을 획득합니다.', turnCost: false,
-        onSelect: (c) => {
-          upgradeOrSpawnPiece(c, PIECE_TYPES.ROOK, PIECE_TYPES.teleporter);
-          GameState.players[c].augments.push({ id: 'act_teleport_swap', category: 'piece', artIcon: '🌀', name: '전송탑: 공간 도약', desc: '➡ 전송탑과 아군 기물 1개의 위치를 서로 맞바꿉니다. (쿨타임 2턴)', turnCost: true, cooldown: 2, currentCd: 0 });
-        }
-      },
-      { id: 'piece_merchant', category: 'piece', artIcon: '♙', spawnsPiece: 'merchant', name: '특수 기물: 유랑상인', desc: '아군 폰 1개를 [유랑상인]으로 진화시키고 아군 킹에게 보호막 1회를 즉시 부여합니다.', turnCost: false,
-        onSelect: (c) => {
-          upgradeOrSpawnPiece(c, PIECE_TYPES.PAWN, PIECE_TYPES.merchant, { survivalTurns: 0 });
-          eachPlayerPiece(c, p => { if (p.type === PIECE_TYPES.KING) p.shield += 1; });
-        }
-      },
-      { id: 'piece_assassin', category: 'piece', artIcon: '♘', spawnsPiece: 'assassin', name: '특수 기물: 암살자', desc: '아군 나이트 1개를 [암살자]로 진화시켜 상시 은신과 30% 회피율을 부여합니다.', turnCost: false,
-        onSelect: (c) => upgradeOrSpawnPiece(c, PIECE_TYPES.KNIGHT, PIECE_TYPES.assassin, { stealthed: true, evasion: 0.3 })
-      },
-      { id: 'piece_guardian', category: 'piece', artIcon: '♔', spawnsPiece: 'guardian', name: '특수 기물: 수호자', desc: '아군 진영 빈 칸에 [수호자]를 소환하고, 인접한 모든 아군 기물에게 보호막 1회를 부여합니다.', turnCost: false,
-        onSelect: (c) => {
-          const pos = spawnPieceInBackline(c, PIECE_TYPES.guardian, { shield: 2 });
-          if (pos) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-            const nr = pos.r + dr, nc = pos.c + dc;
-            if (inBounds(nr, nc) && getCell(GameState.board, nr, nc)?.color === c) getCell(GameState.board, nr, nc).shield += 1;
-          }
-        }
-      },
-      { id: 'piece_bomber', category: 'piece', artIcon: '💣', spawnsPiece: 'bomber', name: '특수 기물: 폭격병', desc: '아군 폰 1개를 [폭격병]으로 진화시켜 도약 포획 및 주변 기절 능력을 부여합니다.', turnCost: false,
-        onSelect: (c) => upgradeOrSpawnPiece(c, PIECE_TYPES.PAWN, PIECE_TYPES.bomber)
+  const pushMove = (nr, nc, captureOnly = false, moveOnly = false) => {
+    let tc = nc;
+    if (state.activeRule === 'cylinder') tc = (nc + 8) % 8;
+    if (!inBounds(nr, tc) || isCollapsed(nr, tc)) return false;
+    if (state.activeRule === 'realman' && (nr - r) * dir < 0) return false;
+    const target = state.board[nr][tc];
+    if (!target) {
+      if (!captureOnly) moves.push({ r: nr, c: tc, capture: false });
+      return true;
+    } else {
+      if (!moveOnly && canCaptureTarget(p, target)) {
+        moves.push({ r: nr, c: tc, capture: true });
       }
-    );
-
-
-    let nextPieceUid = 1;
-    function createPiece(type, color, extra) {
-      return Object.assign({ uid: nextPieceUid++, type: type, color: color, hasMoved: false, shield: 0, stunned: 0, stealthed: false, evasion: 0, bonusMoves: 0, survivalTurns: 0 }, extra || {});
+      return false;
     }
+  };
 
-    const GameState = {
-      board: new Array(), turn: COLORS.WHITE, fullTurn: 1, mode: 'ai', selectedRuleId: 'rule_standard',
-      isGameOver: false, activeRule: null, enPassantTarget: null, selectedSquare: null, validMoves: new Array(),
-      activeSkillMode: null, extraTurnQueued: false, history: new Array(),
-      players: { white: null, black: null }
-    };
+  const slide = (dirs, maxStep = 8) => {
+    for (const [dr, dc] of dirs) {
+      for (let s = 1; s <= maxStep; s++) {
+        if (!pushMove(r + dr * s, c + dc * s)) break;
+      }
+    }
+  };
 
-    function getCell(b, r, c) { return b.at(r).at(c); }
-    function setCell(b, r, c, v) { b.at(r).splice(c, 1, v); }
-    function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
-    function clonePiece(p) { return p ? Object.assign({}, p) : null; }
+  const jump = (offsets) => {
+    for (const [dr, dc] of offsets) pushMove(r + dr, c + dc);
+  };
 
-    // 무르기(Undo)를 위한 현재 상태 스냅샷 저장
-    function saveSnapshot() {
-      const snap = {
-        board: GameState.board.map(row => row.map(clonePiece)),
-        turn: GameState.turn,
-        fullTurn: GameState.fullTurn,
-        activeRule: GameState.activeRule,
-        enPassantTarget: GameState.enPassantTarget ? Object.assign({}, GameState.enPassantTarget) : null,
-        extraTurnQueued: GameState.extraTurnQueued,
-        players: {
-          white: {
-            color: COLORS.WHITE,
-            augments: GameState.players.white.augments.map(a => Object.assign({}, a)),
-            captured: GameState.players.white.captured.map(clonePiece),
-            rerolls: GameState.players.white.rerolls,
-            draftedStages: Object.assign({}, GameState.players.white.draftedStages)
-          },
-          black: {
-            color: COLORS.BLACK,
-            augments: GameState.players.black.augments.map(a => Object.assign({}, a)),
-            captured: GameState.players.black.captured.map(clonePiece),
-            rerolls: GameState.players.black.rerolls,
-            draftedStages: Object.assign({}, GameState.players.black.draftedStages)
-          }
+  let t = p.type;
+  if (t === 'JESTER' && state.lastMovedType[p.color === 'w' ? 'b' : 'w']) {
+    t = state.lastMovedType[p.color === 'w' ? 'b' : 'w'];
+  }
+  if (p.isKing && state.effects.koth[p.color] && r >= 3 && r <= 4 && c >= 3 && c <= 4) t = 'AMAZON';
+  if (t === 'R' && state.effects.rocket[p.color] && !p.rocketUsed) t = 'AMAZON';
+
+  const ortho = [[1,0],[-1,0],[0,1],[0,-1]];
+  const diag = [[1,1],[1,-1],[-1,1],[-1,-1]];
+  const knights = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
+  const camels = [[3,1],[3,-1],[-3,1],[-3,-1],[1,3],[1,-3],[-1,3],[-1,-3]];
+
+  if (t === 'P' || t === 'RIDER') {
+    const startRank = p.color === 'w' ? 6 : 1;
+    const maxPush = state.effects.sprint[p.color] && !p.moved ? 3 : (!p.moved ? 2 : 1);
+    for (let s = 1; s <= maxPush; s++) {
+      if (!pushMove(r + dir * s, c, false, true)) break;
+    }
+    pushMove(r + dir, c - 1, true, false);
+    pushMove(r + dir, c + 1, true, false);
+    if (t === 'RIDER') jump([[dir * 2, 1], [dir * 2, -1]]);
+  } else if (t === 'BEROLINA') {
+    pushMove(r + dir, c - 1, false, true);
+    pushMove(r + dir, c + 1, false, true);
+    pushMove(r + dir, c, true, false);
+  } else if (t === 'SQUIRE') {
+    pushMove(r + dir, c); pushMove(r + dir, c - 1); pushMove(r + dir, c + 1);
+  } else if (t === 'FANATIC' || t === 'BOXER') {
+    jump(ortho);
+  } else if (t === 'N' || t === 'ROYAL_KNIGHT' || t === 'CAPTAIN' || t === 'PALADIN') {
+    jump(knights);
+  } else if (t === 'ASSASSIN') {
+    jump([...knights, ...ortho, ...diag]);
+  } else if (t === 'B' || t === 'KILLER' || t === 'MISSIONARY' || t === 'POPE') {
+    slide(diag);
+  } else if (t === 'R' || t === 'DRAGON' || t === 'BERSERKER' || t === 'DONQUIXOTE' || t === 'CLOCKWORK') {
+    slide(ortho);
+  } else if (t === 'Q' || t === 'IDOL' || t === 'REAPER' || t === 'GRAPPLER' || t === 'SIREN' || t === 'CHEETAH' || t === 'RECRUITER' || t === 'MAGICALGIRL' || t === 'WANDERER' || t === 'BRUTUS' || t === 'COLOSSUS') {
+    slide([...ortho, ...diag]);
+  } else if (t === 'K' || t === 'MANN' || t === 'MERCHANT' || t === 'OCTOPUS' || t === 'REVOLVER' || t === 'COORDINATOR' || t === 'SLIME' || t === 'CUB' || t === 'MONSTER') {
+    jump([...ortho, ...diag]);
+  } else if (t === 'WINDMILL') {
+    slide([...ortho, ...diag], 3);
+  } else if (t === 'ARCHBISHOP' || t === 'WIZARD' || t === 'TRICKSTER') {
+    slide(diag); jump(knights);
+  } else if (t === 'CHANCELLOR') {
+    slide(ortho); jump(knights);
+  } else if (t === 'AMAZON' || t === 'OMEGA' || t === 'BEAR') {
+    slide([...ortho, ...diag]); jump(knights);
+  } else if (t === 'NINELINE') {
+    slide([...ortho, ...diag]); jump([...knights, ...camels]);
+  } else if (t === 'PRINCESS' || t === 'UNICORN') {
+    slide(diag); jump([...knights, ...ortho]);
+  } else if (t === 'ALFIL') {
+    jump([[2,2],[2,-2],[-2,2],[-2,-2]]);
+  } else if (t === 'CAMEL') {
+    jump(camels);
+  } else if (t === 'VIP') {
+    jump([...ortho, ...diag, ...knights, [2,2],[2,-2],[-2,2],[-2,-2]]);
+  } else if (t === 'CHECKER') {
+    pushMove(r + dir, c - 1, false, true);
+    pushMove(r + dir, c + 1, false, true);
+    for (const dc of [-1, 1]) {
+      const mid = inBounds(r + dir, c + dc) ? state.board[r + dir][c + dc] : null;
+      if (mid && mid.color !== p.color) pushMove(r + dir * 2, c + dc * 2, false, true);
+    }
+  } else {
+    slide([...ortho, ...diag], 2);
+  }
+  return moves;
+}
+function executeMove(fr, fc, tr, tc) {
+  const p = state.board[fr][fc];
+  let target = state.board[tr][tc];
+  const files = 'abcdefgh';
+  const notation = `${files[fc]}${8 - fr}→${files[tc]}${8 - tr}`;
+
+  // 실수 규칙 판정 (20% 확률 역포획)
+  if (target && state.activeRule === 'mistake' && Math.random() < 0.2) {
+    state.board[fr][fc] = null;
+    addLog(`💥 [실수] ${PIECES[p.type].name}의 공격이 빗나가 자폭했습니다!`);
+    finishAction();
+    return;
+  }
+
+  // 포획 처리
+  if (target) {
+    if (target.isKing || PIECES[target.type]?.isKing) {
+      state.board[tr][tc] = p;
+      state.board[fr][fc] = null;
+      endGame(p.color, `${p.color === 'w' ? '백' : '흑'}이 상대 킹을 포획했습니다!`);
+      return;
+    }
+    p.kills++;
+    if (state.activeRule === 'manner') p.mustRest = true;
+    // 선교사 전향
+    if (p.type === 'MISSIONARY') {
+      target.color = p.color;
+      addLog(`📿 선교사가 적 ${PIECES[target.type].name}을(를) 전향시켰습니다!`);
+      finishAction();
+      return;
+    }
+    // 초월 규칙 진화
+    if (state.activeRule === 'ascend') {
+      const ladder = ['P', 'N', 'B', 'R', 'Q'];
+      const idx = ladder.indexOf(p.type);
+      if (idx >= 0 && idx < ladder.length - 1) p.type = ladder[idx + 1];
+    }
+  } else if (state.activeRule === 'manner') {
+    p.mustRest = false;
+  }
+
+  state.board[tr][tc] = p;
+  state.board[fr][fc] = null;
+  p.moved = true;
+  if (p.type === 'R' && state.effects.rocket[p.color]) p.rocketUsed = true;
+  state.lastMove = { fr, fc, tr, tc };
+  state.lastMovedType[p.color] = p.type;
+
+  // 드래곤/기사단장/팔라딘 도착 효과
+  if (p.type === 'DRAGON' || p.type === 'CAPTAIN') {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = tr + dr, nc = tc + dc;
+        const adj = inBounds(nr, nc) ? state.board[nr][nc] : null;
+        if (adj && adj.color !== p.color && !PIECES[adj.type]?.isKing) {
+          if (p.type === 'DRAGON' || PIECES[adj.type]?.pawnLike) state.board[nr][nc] = null;
         }
-      };
-      GameState.history.push(snap);
-      if (GameState.history.length > 30) GameState.history.shift();
-    }
-
-    function undoMove() {
-      if (GameState.history.length === 0 || GameState.isGameOver) return;
-      // AI 대전일 때는 백의 차례로 돌아가기 위해 가능하면 2수(흑+백)를 되돌림
-      let snap = GameState.history.pop();
-      if (GameState.mode === 'ai' && snap.turn === COLORS.BLACK && GameState.history.length > 0) {
-        snap = GameState.history.pop();
       }
-      GameState.board = snap.board;
-      GameState.turn = snap.turn;
-      GameState.fullTurn = snap.fullTurn;
-      GameState.activeRule = snap.activeRule;
-      GameState.enPassantTarget = snap.enPassantTarget;
-      GameState.extraTurnQueued = snap.extraTurnQueued;
-      GameState.players = snap.players;
-      GameState.selectedSquare = null;
-      GameState.validMoves = new Array();
-      GameState.activeSkillMode = null;
-      document.getElementById('btn-cancel-skill').classList.add('hidden');
-      document.getElementById('action-hint').textContent = '무르기를 사용했습니다.';
-      addLog('↩ 이전 수로 되돌렸습니다.');
-      renderAll();
     }
+  } else if (p.type === 'PALADIN') {
+    p.shield = Math.max(p.shield, 1);
+  }
 
+  // 폰 프로모션
+  const promoRank = p.color === 'w'
+    ? (state.effects.earlyPromo.w ? 2 : 0)
+    : (state.effects.earlyPromo.b ? 5 : 7);
+  if (PIECES[p.type]?.pawnLike && ((p.color === 'w' && tr <= promoRank) || (p.color === 'b' && tr >= promoRank))) {
+    if (state.effects.ultimatePromo[p.color]) p.type = 'AMAZON';
+    else if (state.activeRule === 'gacha') {
+      const pool = ['Q', 'R', 'B', 'N', 'AMAZON', 'DRAGON', 'ARCHBISHOP', 'CHANCELLOR'];
+      p.type = pool[Math.floor(Math.random() * pool.length)];
+    } else p.type = 'Q';
+    addLog(`✨ 프로모션! ${PIECES[p.type].name}(으)로 승격했습니다.`);
+  }
 
-    function initLobby() {
-      const ruleGrid = document.getElementById('lobby-rules');
-      ruleGrid.innerHTML = '';
-      START_RULES.forEach(r => {
-        const div = document.createElement('div');
-        div.className = `rule-option ${GameState.selectedRuleId === r.id ? 'active' : ''}`;
-        div.innerHTML = `<b>${r.name}</b><span>${r.desc}</span>`;
-        div.onclick = () => {
-          GameState.selectedRuleId = r.id;
-          initLobby();
-        };
-        ruleGrid.appendChild(div);
-      });
-    }
+  // 블랙홀 규칙
+  if (state.activeRule === 'blackhole' && tr >= 3 && tr <= 4 && tc >= 3 && tc <= 4 && !PIECES[p.type]?.isKing) {
+    state.board[tr][tc] = null;
+    addLog(`🕳 블랙홀에 기물이 빨려 들어갔습니다!`);
+  }
 
-    function selectLobbyMode(m) {
-      GameState.mode = m;
-      document.getElementById('mode-ai').classList.toggle('active', m === 'ai');
-      document.getElementById('mode-pvp').classList.toggle('active', m === 'pvp');
-    }
+  addHistory(notation);
+  checkSpecialWins();
+  if (!state.gameOver) finishAction();
+}
 
-    // 증강 카드 HTML 생성기 (드래프트, 내 보유 증강, 백과사전 공통 사용)
-    function buildAugmentCardElement(aug, isSelectable, onPick) {
-      const card = document.createElement('div');
-      card.className = `aug-card ${isSelectable ? 'selectable' : ''}`;
-      const catLabel = CATEGORY_LABELS[aug.category] || '규칙';
+function checkSpecialWins() {
+  for (const side of ['w', 'b']) {
+    const opp = side === 'w' ? 'b' : 'w';
+    const deckIds = state.decks[side].map(c => c.id);
+    let myCount = 0, myBishops = 0, oppBishops = 0;
+    const types = new Set();
+    let uniqueOk = true;
 
-      let pieceBoxHtml = '';
-      if (aug.spawnsPiece && SPECIAL_PIECE_INFO[aug.spawnsPiece]) {
-        const pi = SPECIAL_PIECE_INFO[aug.spawnsPiece];
-        pieceBoxHtml = `
-          <div class="piece-info-box">
-            <div class="piece-info-icon">${pi.icon}</div>
-            <div class="piece-info-text">
-              <b>신규 기물: ${pi.name} (기물 점수: ${pi.score}점)</b>
-              <span>${pi.desc}</span>
-            </div>
-          </div>
-        `;
-      }
-
-      card.innerHTML = `
-        <div class="aug-card-head">
-          <span class="aug-title">${aug.name}</span>
-          <span class="aug-badge">${catLabel}</span>
-        </div>
-        <div class="aug-art-box">${getAugmentArtwork(aug)}</div>
-        <div class="aug-desc">${aug.desc}</div>
-        ${pieceBoxHtml}
-      `;
-
-      if (isSelectable && onPick) card.onclick = onPick;
-      return card;
-    }
-
-    function openEncyclopedia() {
-      const wikiEl = document.getElementById('wiki-cards');
-      wikiEl.innerHTML = '';
-      // 시작 규칙 8종도 백과사전에 함께 표시
-      START_RULES.forEach(r => {
-        const pseudoAug = { id: r.id, category: 'rule', artIcon: '📜', name: `[시작 규칙] ${r.name}`, desc: r.desc };
-        wikiEl.appendChild(buildAugmentCardElement(pseudoAug, false));
-      });
-      // 모든 일반 및 특수 기물 증강 표시
-      AUGMENT_POOL.forEach(aug => {
-        wikiEl.appendChild(buildAugmentCardElement(aug, false));
-      });
-      document.getElementById('wiki-modal').classList.remove('hidden');
-    }
-
-    function closeEncyclopedia() {
-      document.getElementById('wiki-modal').classList.add('hidden');
-    }
-
-    function returnToLobby() {
-      document.getElementById('gameover-modal').classList.add('hidden');
-      document.getElementById('draft-modal').classList.add('hidden');
-      document.getElementById('game-screen').classList.add('hidden');
-      document.getElementById('lobby-screen').classList.remove('hidden');
-    }
-
-
-    function hasAugment(c, id) { return GameState.players[c].augments.some(a => a.id === id); }
-    function eachPlayerPiece(c, cb) { for (let r = 0; r < 8; r++) for (let x = 0; x < 8; x++) { const p = getCell(GameState.board, r, x); if (p && p.color === c) cb(p, r, x); } }
-    function upgradeOrSpawnPiece(c, oldT, newT, ex) {
-      let ok = false;
-      eachPlayerPiece(c, p => { if (!ok && p.type === oldT) { p.type = newT; Object.assign(p, ex || {}); ok = true; } });
-      if (!ok) spawnPieceInBackline(c, newT, ex);
-    }
-    function spawnPieceInBackline(c, t, ex) {
-      const rows = c === COLORS.WHITE ? Array.of(7, 6, 5) : Array.of(0, 1, 2);
-      for (const r of rows) for (let x = 0; x < 8; x++) if (!getCell(GameState.board, r, x)) { setCell(GameState.board, r, x, createPiece(t, c, ex)); return { r: r, c: x }; }
-      return null;
-    }
-
-    function startGameFromLobby() {
-      document.getElementById('lobby-screen').classList.add('hidden');
-      document.getElementById('game-screen').classList.remove('hidden');
-
-      nextPieceUid = 1;
-      const b = new Array();
-      for (let r = 0; r < 8; r++) b.push(Array.of(null, null, null, null, null, null, null, null));
-      const back = Array.of(PIECE_TYPES.ROOK, PIECE_TYPES.KNIGHT, PIECE_TYPES.BISHOP, PIECE_TYPES.QUEEN, PIECE_TYPES.KING, PIECE_TYPES.BISHOP, PIECE_TYPES.KNIGHT, PIECE_TYPES.ROOK);
+    for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
-        setCell(b, 0, c, createPiece(back.at(c), COLORS.BLACK));
-        setCell(b, 1, c, createPiece(PIECE_TYPES.PAWN, COLORS.BLACK));
-        setCell(b, 6, c, createPiece(PIECE_TYPES.PAWN, COLORS.WHITE));
-        setCell(b, 7, c, createPiece(back.at(c), COLORS.WHITE));
+        const p = state.board[r][c];
+        if (!p || p.wall) continue;
+        if (p.color === side) {
+          myCount++;
+          if (types.has(p.type)) uniqueOk = false;
+          types.add(p.type);
+          if (['B', 'ARCHBISHOP', 'POPE', 'KILLER', 'MISSIONARY'].includes(p.type)) myBishops++;
+          if (PIECES[p.type]?.isKing) {
+            if ((deckIds.includes('ed_racing') || state.activeRule === 'realman') && ((side === 'w' && r === 0) || (side === 'b' && r === 7))) {
+              endGame(side, '레이싱 킹 / 상남자 승리 조건 달성!');
+              return;
+            }
+          }
+        } else if (p.color === opp) {
+          if (['B', 'ARCHBISHOP', 'POPE', 'KILLER', 'MISSIONARY'].includes(p.type)) oppBishops++;
+        }
       }
-      GameState.board = b;
-      GameState.turn = COLORS.WHITE;
-      GameState.fullTurn = 1;
-      GameState.isGameOver = false;
-      GameState.activeRule = GameState.selectedRuleId;
-      GameState.enPassantTarget = null;
-      GameState.selectedSquare = null;
-      GameState.validMoves = new Array();
-      GameState.activeSkillMode = null;
-      GameState.extraTurnQueued = false;
-      GameState.history = new Array();
+    }
+    if (deckIds.includes('md_religion') && myBishops - oppBishops >= 3) {
+      endGame(side, '종교 승리 달성!');
+      return;
+    }
+    if (deckIds.includes('ed_highlander') && myCount >= 4 && uniqueOk) {
+      endGame(side, '하이랜더 특수 승리 달성!');
+      return;
+    }
+    if (deckIds.includes('ed_occupy')) {
+      const corners = [[0,0],[0,7],[7,0],[7,7]];
+      if (corners.every(([cr, cc]) => state.board[cr][cc]?.color === side)) {
+        endGame(side, '네 꼭짓점 점령 승리 달성!');
+        return;
+      }
+    }
+  }
+}
 
-      Array.of(COLORS.WHITE, COLORS.BLACK).forEach(col => {
-        GameState.players[col] = { color: col, augments: new Array(), captured: new Array(), rerolls: 1, draftedStages: { init: false, opening: false, middle: false, end: false } };
-      });
+function finishAction() {
+  state.selected = null;
+  state.validMoves = [];
+  state.actionsLeft--;
+  if (state.actionsLeft > 0) {
+    renderAll();
+    if (state.vsMode === 'ai' && state.turn !== state.humanSide) setTimeout(runAiTurn, 450);
+    return;
+  }
 
-      // 선택한 시작 규칙 효과 적용
-      applyStartRuleEffect(GameState.activeRule);
+  state.halfMoves++;
+  if (state.timers.truce > 0) state.timers.truce--;
 
-      document.getElementById('game-log').innerHTML = '';
-      const ruleObj = START_RULES.find(r => r.id === GameState.activeRule);
-      addLog(`게임 시작! 적용 규칙: [${ruleObj ? ruleObj.name : '표준'}]`);
+  // 상태 타이머 감소 및 통나무/무덤 처리
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = state.board[r][c];
+      if (!p) continue;
+      if (p.shield > 0) p.shield--;
+      if (p.frozen > 0) p.frozen--;
+      if (p.type === 'CUB') {
+        p.age++;
+        if (p.age >= 7) { p.type = 'BEAR'; addLog('🐻 아기곰이 거대한 곰으로 성장했습니다!'); }
+      }
+    }
+  }
+
+  // 겨울왕국 규칙
+  if (state.activeRule === 'frozen' && state.halfMoves % 6 === 0) {
+    ['w', 'b'].forEach(side => {
+      const list = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (state.board[r][c]?.color === side) list.push(state.board[r][c]);
+      if (list.length > 4) list.sort(() => Math.random() - 0.5).slice(0, 3).forEach(x => x.frozen = 3);
+    });
+    addLog('❄ [겨울왕국] 양 진영 기물이 얼어붙었습니다!');
+  }
+
+  // 계시 규칙 (60수 종료)
+  if (state.activeRule === 'revelation' && state.halfMoves >= 60) {
+    const sw = calcScore('w'), sb = calcScore('b');
+    endGame(sw >= sb ? 'w' : 'b', `60수 계시 종료! (백 ${sw}점 vs 흑 ${sb}점)`);
+    return;
+  }
+
+  state.turn = state.turn === 'w' ? 'b' : 'w';
+  state.actionsLeft = (state.activeRule === 'accel' && state.halfMoves >= 6) ? 2 : 1;
+
+  // 드래프트 트리거 체크 (10수 미들, 20수 엔드, 울트라 3수마다)
+  let phase = null;
+  if (state.gameMode === 'ultra' && state.halfMoves > 0 && state.halfMoves % 6 === 0) {
+    phase = state.halfMoves < 18 ? 'MIDDLE' : 'END';
+  } else if (state.halfMoves === 10) phase = 'MIDDLE';
+  else if (state.halfMoves === 20) phase = 'END';
+
+  renderAll();
+  if (phase) {
+    queueDraft(phase);
+    return;
+  }
+  if (state.vsMode === 'ai' && state.turn !== state.humanSide && !state.gameOver) {
+    setTimeout(runAiTurn, 450);
+  }
+}
+
+function queueDraft(phase) {
+  const sides = state.vsMode === 'ai' ? [state.humanSide, state.humanSide === 'w' ? 'b' : 'w'] : ['w', 'b'];
+  state.draftQueue = sides.map(side => ({ side, phase }));
+  processNextDraft();
+}
+
+function processNextDraft() {
+  if (state.draftQueue.length === 0) {
+    document.getElementById('draftModal').classList.remove('open');
+    renderAll();
+    if (state.vsMode === 'ai' && state.turn !== state.humanSide && !state.gameOver) setTimeout(runAiTurn, 450);
+    return;
+  }
+  const current = state.draftQueue[0];
+  const pool = current.phase === 'OPENING' ? OPENING_CARDS : (current.phase === 'MIDDLE' ? MIDDLE_CARDS : END_CARDS);
+  const count = state.gameMode === 'ultra' ? 6 : 3;
+  state.draftChoices = [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+  state.draftPicksLeft = state.gameMode === 'chaos' ? 2 : 1;
+
+  // AI 드래프트 자동 선택
+  if (state.vsMode === 'ai' && current.side !== state.humanSide) {
+    for (let i = 0; i < state.draftPicksLeft; i++) {
+      const pick = state.draftChoices[i];
+      if (pick) acquireCard(current.side, pick);
+    }
+    state.draftQueue.shift();
+    processNextDraft();
+    return;
+  }
+
+  document.getElementById('draftPhaseLabel').textContent = `${current.phase} DRAFT (${current.side === 'w' ? '백' : '흑'})`;
+  document.getElementById('draftTitle').textContent = `증강 카드를 선택하세요 (${state.draftPicksLeft}장 남음)`;
+  document.getElementById('rerollBtn').textContent = `🎲 리롤 (${state.rerolls[current.side]})`;
+  document.getElementById('rerollBtn').disabled = state.rerolls[current.side] <= 0;
+  renderDraftCards();
+  document.getElementById('draftModal').classList.add('open');
+}
+
+function rerollDraft() {
+  const current = state.draftQueue[0];
+  if (!current || state.rerolls[current.side] <= 0) return;
+  state.rerolls[current.side]--;
+  processNextDraft();
+}
+
+function toggleDraftPeek() {
+  const modal = document.getElementById('draftModal');
+  state.draftPeek = !state.draftPeek;
+  modal.style.opacity = state.draftPeek ? '0.18' : '1';
+}
+
+function selectDraftCard(idx) {
+  const current = state.draftQueue[0];
+  const card = state.draftChoices[idx];
+  if (!current || !card) return;
+  acquireCard(current.side, card);
+  state.draftChoices.splice(idx, 1);
+  state.draftPicksLeft--;
+  if (state.draftPicksLeft <= 0) {
+    state.draftQueue.shift();
+    processNextDraft();
+  } else {
+    document.getElementById('draftTitle').textContent = `증강 카드를 선택하세요 (${state.draftPicksLeft}장 남음)`;
+    renderDraftCards();
+  }
+}
+
+function acquireCard(side, card) {
+  const copy = { ...card, used: false };
+  if (state.decks[side].length >= 3) state.decks[side].shift();
+  state.decks[side].push(copy);
+  addLog(`${side === 'w' ? '백' : '흑'}이 [${card.name}] 증강을 획득했습니다.`);
+  addHistory(`✨${card.name}`, true);
+  if (card.type === 'PASSIVE') applyCardEffect(side, copy, null);
+  renderAll();
+}
+
+function activateDeckCard(slotIdx) {
+  const side = state.turn;
+  if (state.vsMode === 'ai' && side !== state.humanSide) return;
+  const card = state.decks[side][slotIdx];
+  if (!card || card.type !== 'ACTIVE' || card.used) return;
+
+  if (!card.target || card.target === 'none') {
+    applyCardEffect(side, card, null);
+    card.used = true;
+    renderAll();
+  } else {
+    state.targetingCard = { side, slotIdx, card };
+    document.getElementById('targetPromptText').textContent = `[${card.name}] 보드에서 대상을 클릭하세요.`;
+    document.getElementById('targetBanner').classList.remove('hidden');
+  }
+}
+
+function cancelTargeting() {
+  state.targetingCard = null;
+  document.getElementById('targetBanner').classList.add('hidden');
+}
+
+function isValidCardTarget(side, targetType, r, c) {
+  const p = state.board[r][c];
+  if (targetType === 'empty_sq') return !p && !isCollapsed(r, c);
+  if (!p || p.wall) return false;
+  const isAlly = p.color === side;
+  const info = PIECES[p.type] || {};
+  if (targetType === 'ally_any') return isAlly;
+  if (targetType === 'ally_nonking') return isAlly && !info.isKing;
+  if (targetType === 'ally_pawn') return isAlly && info.pawnLike;
+  if (targetType === 'any_pawn') return info.pawnLike;
+  if (targetType === 'ally_knight') return isAlly && p.type === 'N';
+  if (targetType === 'ally_bishop') return isAlly && p.type === 'B';
+  if (targetType === 'ally_rook') return isAlly && p.type === 'R';
+  if (targetType === 'ally_queen') return isAlly && p.type === 'Q';
+  if (targetType === 'ally_rb') return isAlly && (p.type === 'R' || p.type === 'B');
+  if (targetType === 'ally_minor') return isAlly && info.minor;
+  if (targetType === 'any_minor') return info.minor;
+  if (targetType === 'enemy_nonking') return !isAlly && !info.isKing;
+  return false;
+}
+
+function applyCardEffect(side, card, pos) {
+  const opp = side === 'w' ? 'b' : 'w';
+  const homeBack = side === 'w' ? 7 : 0;
+  const homePawn = side === 'w' ? 6 : 1;
+  const dir = side === 'w' ? -1 : 1;
+  const t = pos ? state.board[pos.r][pos.c] : null;
+
+  switch (card.id) {
+    case 'op_squire': [0,1,6,7].forEach(c => { if (state.board[homePawn][c]) state.board[homePawn][c].type = 'SQUIRE'; }); break;
+    case 'op_guard': if (state.board[homePawn][4]) state.board[homePawn][4].type = 'FANATIC'; break;
+    case 'op_berolina': for (let c=0;c<8;c++) if (state.board[homePawn][c]) state.board[homePawn][c].type = 'BEROLINA'; break;
+    case 'op_fanatic': for (let c=0;c<8;c++) if (state.board[homePawn][c]) state.board[homePawn][c].type = 'FANATIC'; break;
+    case 'op_alfil': [0,7].forEach(c => { if (!state.board[homePawn+dir][c]) state.board[homePawn+dir][c] = createPiece('ALFIL', side); }); break;
+    case 'op_qcav': if (state.board[homePawn][3]) state.board[homePawn][3].type = 'N'; break;
+    case 'op_citadel': if (state.board[homeBack][5]) state.board[homeBack][5].type = 'R'; break;
+    case 'op_koth': state.effects.koth[side] = true; break;
+    case 'op_rocket': state.effects.rocket[side] = true; break;
+    case 'op_sprint': state.effects.sprint[side] = true; break;
+    case 'op_early': state.effects.earlyPromo[side] = true; break;
+    case 'op_rogue': if (state.board[homeBack][3]) state.board[homeBack][3].shield = 99; break;
+    case 'op_checker': [0,1,6,7].forEach(c => { if (!state.board[homePawn+dir][c]) state.board[homePawn+dir][c] = createPiece('CHECKER', side); }); break;
+    case 'op_dutch': [0,1,2,5,6,7].forEach(c => { if (state.board[homeBack][c]) state.board[homeBack][c].type = 'WINDMILL'; }); break;
+    case 'op_princess': if (state.board[homeBack][0]) state.board[homeBack][0].type = 'PRINCESS'; break;
+    case 'op_iqp': { const opP = opp === 'w' ? 6 : 1; state.board[opP][2] = null; state.board[opP][4] = null; break; }
+    case 'op_nineline': [0,7].forEach(c => { if (state.board[homeBack][c]?.type === 'R') state.board[homeBack][c] = null; }); if (state.board[homeBack][3]) state.board[homeBack][3].type = 'NINELINE'; break;
+    case 'op_tengu': [2,5].forEach(c => { if (state.board[homeBack][c]?.type === 'B') state.board[homeBack][c] = null; }); if (state.board[homeBack][3]) state.board[homeBack][3].type = 'TENGU'; break;
+    case 'op_merchant': if (state.board[homeBack][4]) state.board[homeBack][4].type = 'MERCHANT'; break;
+    case 'md_windmill': if (t) t.type = 'WINDMILL'; break;
+    case 'md_jester': if (t) t.type = 'JESTER'; break;
+    case 'md_pm': if (t) t.type = 'PM'; break;
+    case 'md_ram': if (t) t.type = 'RAM'; break;
+    case 'md_captain': if (t) t.type = 'CAPTAIN'; break;
+    case 'md_rider': if (t) t.type = 'RIDER'; break;
+    case 'md_missionary': if (t) t.type = 'MISSIONARY'; break;
+    case 'md_paladin': if (t) t.type = 'PALADIN'; break;
+    case 'md_grasshopper': if (t) t.type = 'GRASSHOPPER'; break;
+    case 'md_dragon': if (t) t.type = 'DRAGON'; break;
+    case 'md_tomb': if (t) t.type = 'TOMB'; break;
+    case 'md_idol': if (t) t.type = 'IDOL'; break;
+    case 'md_cannon': if (t) t.type = 'CANNON'; break;
+    case 'md_magical': if (t) t.type = 'MAGICALGIRL'; break;
+    case 'md_reaper': if (t) t.type = 'REAPER'; break;
+    case 'md_slime': if (t) t.type = 'SLIME'; break;
+    case 'md_parrot': if (t) t.type = 'PARROT'; break;
+    case 'md_archbishop': if (t) t.type = 'ARCHBISHOP'; break;
+    case 'md_chancellor': if (t) t.type = 'CHANCELLOR'; break;
+    case 'md_amazon': case 'ed_awaken': if (t) t.type = 'AMAZON'; break;
+    case 'md_wizard': if (t) t.type = 'WIZARD'; break;
+    case 'md_stealth': if (t) t.shield = 5; break;
+    case 'md_truce': state.timers.truce = 4; break;
+    case 'md_blizzard':
+    case 'md_freeze3':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && !PIECES[state.board[r][c].type]?.isKing && Math.random()<0.35) state.board[r][c].frozen = 3;
+      break;
+    case 'md_alekhine':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && ['R','Q'].includes(state.board[r][c].type)) state.board[r][c].shield = 99;
+      break;
+    case 'md_mongol':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && !PIECES[state.board[r][c].type]?.isKing) state.board[r][c].type = 'N';
+      break;
+    case 'ed_wall': if (pos) [-1,0,1].forEach(dc => { if (inBounds(pos.r, pos.c+dc) && !state.board[pos.r][pos.c+dc]) state.board[pos.r][pos.c+dc] = createPiece('WALL', 'n'); }); break;
+    case 'ed_lobster': if (pos) state.board[pos.r][pos.c] = createPiece('LOBSTER', side); break;
+    case 'ed_ultimate': state.effects.ultimatePromo[side] = true; break;
+    case 'ed_emperor': state.effects.emperor[side] = true; break;
+    case 'ed_vip': if (t) t.type = 'VIP'; break;
+    case 'ed_mindctrl': if (t) t.color = side; break;
+    case 'ed_cub': if (t) t.type = 'CUB'; break;
+    case 'ed_dream':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && !['P','N','B','R','Q','K'].includes(state.board[r][c].type)) state.board[r][c].type = 'P';
+      break;
+    case 'ed_omega':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        const p = state.board[r][c];
+        if (p && p.color === side) {
+          if (PIECES[p.type]?.isKing) { p.type = 'OMEGA'; p.shield = 99; }
+          else state.board[r][c] = null;
+        }
+      }
+      break;
+  }
+}
+
+function runAiTurn() {
+  if (state.gameOver || state.turn === state.humanSide) return;
+  const side = state.turn;
+
+  const activeIdx = state.decks[side].findIndex(c => c.type === 'ACTIVE' && !c.used);
+  if (activeIdx >= 0 && Math.random() < 0.35) {
+    const card = state.decks[side][activeIdx];
+    if (!card.target || card.target === 'none') {
+      applyCardEffect(side, card, null);
+      card.used = true;
+      addLog(`🤖 AI가 [${card.name}] 증강을 발동했습니다!`);
+    }
+  }
+
+  const candidates = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (state.board[r][c]?.color === side) {
+        for (const m of getValidMoves(r, c)) {
+          let score = Math.random() * 2;
+          if (m.capture) {
+            const victim = state.board[m.r][m.c];
+            score += (PIECES[victim.type]?.val || 1) * 10;
+          }
+          if (state.aiDifficulty === 'hard' && m.r >= 3 && m.r <= 4 && m.c >= 3 && m.c <= 4) score += 2.5;
+          candidates.push({ fr: r, fc: c, tr: m.r, tc: m.c, score });
+        }
+      }
+    }
+  }
+
+  if (candidates.length === 0) {
+    endGame(state.humanSide, '상대(AI)가 움직일 수 있는 수가 없어 승리했습니다!');
+    return;
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  const chosen = candidates[0];
+  executeMove(chosen.fr, chosen.fc, chosen.tr, chosen.tc);
+}
+
+function handleSquareClick(r, c) {
+  if (state.screen !== 'game' || state.gameOver) return;
+  if (state.vsMode === 'ai' && state.turn !== state.humanSide) return;
+
+  if (state.targetingCard) {
+    const { side, slotIdx, card } = state.targetingCard;
+    if (isValidCardTarget(side, card.target, r, c)) {
+      applyCardEffect(side, card, { r, c });
+      state.decks[side][slotIdx].used = true;
+      addLog(`${side === 'w' ? '백' : '흑'}이 [${card.name}] 카드를 사용했습니다.`);
+      cancelTargeting();
       renderAll();
-
-      // 시작 버튼 클릭 후 1턴 초기 증강 선택창 오픈
-      GameState.players.white.draftedStages.init = true;
-      openDraftModal(COLORS.WHITE, 'init');
     }
+    return;
+  }
 
-    function applyStartRuleEffect(ruleId) {
-      if (ruleId === 'rule_royal_guard') {
-        eachPlayerPiece(COLORS.WHITE, p => { if (p.type === PIECE_TYPES.KING) p.shield += 1; });
-        eachPlayerPiece(COLORS.BLACK, p => { if (p.type === PIECE_TYPES.KING) p.shield += 1; });
-      } else if (ruleId === 'rule_swift_knight') {
-        Array.of(COLORS.WHITE, COLORS.BLACK).forEach(col => {
-          eachPlayerPiece(col, p => { if (p.type === PIECE_TYPES.KNIGHT) { p.shield += 1; p.evasion = 0.25; } });
-        });
-      } else if (ruleId === 'rule_fortress') {
-        Array.of(COLORS.WHITE, COLORS.BLACK).forEach(col => {
-          eachPlayerPiece(col, (p, r, c) => {
-            if (p.type === PIECE_TYPES.ROOK || (p.type === PIECE_TYPES.PAWN && (c === 3 || c === 4))) p.shield += 1;
-          });
-        });
-      } else if (ruleId === 'rule_assassin_night') {
-        Array.of(COLORS.WHITE, COLORS.BLACK).forEach(col => {
-          eachPlayerPiece(col, p => {
-            if (p.type === PIECE_TYPES.QUEEN) { p.type = PIECE_TYPES.assassin; p.stealthed = true; p.evasion = 0.3; }
-          });
-        });
-      }
+  if (state.selected) {
+    const move = state.validMoves.find(m => m.r === r && m.c === c);
+    if (move) {
+      executeMove(state.selected.r, state.selected.c, r, c);
+      return;
     }
+  }
 
+  const p = state.board[r][c];
+  if (p && p.color === state.turn && !p.wall) {
+    state.selected = { r, c };
+    state.validMoves = getValidMoves(r, c);
+  } else {
+    state.selected = null;
+    state.validMoves = [];
+  }
+  renderBoard();
+}
 
-    function getPseudoMoves(board, r, c, ignoreCheck) {
-      const p = getCell(board, r, c);
-      if (!p || p.stunned > 0) return new Array();
-      const moves = new Array(), color = p.color, enemy = OPPONENT[color];
+function calcScore(side) {
+  let sum = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = state.board[r][c];
+      if (p && p.color === side && !PIECES[p.type]?.isKing) sum += (PIECES[p.type]?.val || 1);
+    }
+  }
+  return sum;
+}
 
-      const addStep = (nr, nc, canMv, canCap, sp) => {
-        if (canMv === undefined) canMv = true;
-        if (canCap === undefined) canCap = true;
-        if (!inBounds(nr, nc)) return false;
-        const t = getCell(board, nr, nc);
-        if (!t) { if (canMv) moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: false, special: sp || null }); return true; }
-        if (t.color === enemy && canCap) moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true, special: sp || null });
-        return false;
-      };
+function renderBoard() {
+  const el = document.getElementById('chessBoard');
+  el.innerHTML = '';
+  const files = 'abcdefgh';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const sq = document.createElement('div');
+      sq.className = `square ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+      if (isCollapsed(r, c)) sq.classList.add('collapsed');
+      if (state.activeRule === 'highway' && (c === 1 || c === 6)) sq.classList.add('highway');
+      if (state.activeRule === 'highground' && r >= 3 && r <= 4 && c >= 2 && c <= 5) sq.classList.add('highground');
+      if (state.activeRule === 'blackhole' && r >= 3 && r <= 4 && c >= 3 && c <= 4) sq.classList.add('blackhole');
+      if (state.selected && state.selected.r === r && state.selected.c === c) sq.classList.add('selected');
+      if (state.lastMove && ((state.lastMove.fr === r && state.lastMove.fc === c) || (state.lastMove.tr === r && state.lastMove.tc === c))) sq.classList.add('last-move');
 
-      const addSlide = (dirs) => {
-        for (const d of dirs) {
-          let nr = r + d.at(0), nc = c + d.at(1);
-          while (inBounds(nr, nc)) {
-            const t = getCell(board, nr, nc);
-            if (!t) moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: false });
-            else { if (t.color === enemy && (!t.stealthed || p.type === PIECE_TYPES.KING)) moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true }); break; }
-            nr += d.at(0); nc += d.at(1);
-          }
+      if (c === 7) sq.innerHTML += `<span class="coord-rank">${8 - r}</span>`;
+      if (r === 7) sq.innerHTML += `<span class="coord-file">${files[c]}</span>`;
+
+      const p = state.board[r][c];
+      if (p) {
+        const info = PIECES[p.type] || { iconW: '?', iconB: '?', name: p.type };
+        const pDiv = document.createElement('div');
+        pDiv.className = `piece ${p.color === 'w' ? 'white' : (p.color === 'b' ? 'black' : 'neutral')}`;
+        pDiv.textContent = p.color === 'w' ? info.iconW : info.iconB;
+        if (!['P','N','B','R','Q','K'].includes(p.type)) {
+          pDiv.innerHTML += `<span class="piece-tag">${info.name.slice(0, 2)}</span>`;
         }
-      };
-
-      const ortho = Array.of(Array.of(1,0), Array.of(-1,0), Array.of(0,1), Array.of(0,-1));
-      const diag = Array.of(Array.of(1,1), Array.of(1,-1), Array.of(-1,1), Array.of(-1,-1));
-      const all8 = ortho.concat(diag);
-      const jumps = Array.of(Array.of(2,1), Array.of(2,-1), Array.of(-2,1), Array.of(-2,-1), Array.of(1,2), Array.of(1,-2), Array.of(-1,2), Array.of(-1,-2));
-
-      switch (p.type) {
-        case PIECE_TYPES.PAWN: {
-          const dir = color === COLORS.WHITE ? -1 : 1, sr = color === COLORS.WHITE ? 6 : 1, pr = color === COLORS.WHITE ? 0 : 7, isP = (r + dir === pr);
-          if (inBounds(r + dir, c) && !getCell(board, r + dir, c)) {
-            moves.push({ fromR: r, fromC: c, toR: r + dir, toC: c, isCapture: false, special: isP ? 'promo' : null });
-            if ((!p.hasMoved || GameState.activeRule === 'rule_double_pawn') && (r === sr || GameState.activeRule === 'rule_double_pawn') && inBounds(r + dir * 2, c) && !getCell(board, r + dir * 2, c)) {
-              moves.push({ fromR: r, fromC: c, toR: r + dir * 2, toC: c, isCapture: false, special: 'double' });
-            }
-          }
-          Array.of(-1, 1).forEach(dc => {
-            const nr = r + dir, nc = c + dc;
-            if (inBounds(nr, nc)) {
-              const t = getCell(board, nr, nc);
-              if (t && t.color === enemy) moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true, special: isP ? 'promo' : null });
-              else if (GameState.enPassantTarget && GameState.enPassantTarget.r === nr && GameState.enPassantTarget.c === nc) moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true, special: 'enpassant' });
-            }
-          });
-          break;
-        }
-        case PIECE_TYPES.ROOK: addSlide(ortho); break;
-        case PIECE_TYPES.BISHOP: addSlide(diag); break;
-        case PIECE_TYPES.QUEEN: addSlide(all8); break;
-        case PIECE_TYPES.KNIGHT: jumps.forEach(d => addStep(r + d.at(0), c + d.at(1))); break;
-        case PIECE_TYPES.bigshop: addSlide(diag); all8.forEach(d => addStep(r + d.at(0), c + d.at(1))); break;
-        case PIECE_TYPES.teleporter:
-        case PIECE_TYPES.merchant: ortho.forEach(d => addStep(r + d.at(0), c + d.at(1))); break;
-        case PIECE_TYPES.assassin: jumps.forEach(d => addStep(r + d.at(0), c + d.at(1))); diag.forEach(d => addStep(r + d.at(0), c + d.at(1))); break;
-        case PIECE_TYPES.guardian: all8.forEach(d => addStep(r + d.at(0), c + d.at(1))); break;
-        case PIECE_TYPES.bomber: {
-          const dir = color === COLORS.WHITE ? -1 : 1;
-          diag.forEach(d => addStep(r + d.at(0), c + d.at(1), true, false));
-          addStep(r + dir * 2, c, false, true);
-          break;
-        }
-        case PIECE_TYPES.KING: {
-          all8.forEach(d => addStep(r + d.at(0), c + d.at(1)));
-          if (GameState.activeRule === 'rule_royal_guard') ortho.forEach(d => { if (inBounds(r + d.at(0), c + d.at(1)) && !getCell(board, r + d.at(0), c + d.at(1))) addStep(r + d.at(0) * 2, c + d.at(1) * 2); });
-          if (hasAugment(color, 'end_royal_wrath')) all8.forEach(d => { if (inBounds(r + d.at(0), c + d.at(1)) && !getCell(board, r + d.at(0), c + d.at(1))) addStep(r + d.at(0) * 2, c + d.at(1) * 2); });
-          if (!ignoreCheck && !p.hasMoved && !isKingInCheck(board, color)) {
-            const row = color === COLORS.WHITE ? 7 : 0;
-            if (r === row && c === 4) {
-              const rk = getCell(board, row, 7), rq = getCell(board, row, 0);
-              if (rk && rk.type === PIECE_TYPES.ROOK && !rk.hasMoved && !getCell(board, row, 5) && !getCell(board, row, 6) && !isSquareAttacked(board, row, 5, enemy) && !isSquareAttacked(board, row, 6, enemy)) moves.push({ fromR: r, fromC: c, toR: row, toC: 6, isCapture: false, special: 'castle_k' });
-              if (rq && rq.type === PIECE_TYPES.ROOK && !rq.hasMoved && !getCell(board, row, 1) && !getCell(board, row, 2) && !getCell(board, row, 3) && !isSquareAttacked(board, row, 3, enemy) && !isSquareAttacked(board, row, 2, enemy)) moves.push({ fromR: r, fromC: c, toR: row, toC: 2, isCapture: false, special: 'castle_q' });
-            }
-          }
-          break;
-        }
-      }
-      return moves;
-    }
-
-    function findKing(b, c) { for (let r = 0; r < 8; r++) for (let x = 0; x < 8; x++) { const p = getCell(b, r, x); if (p && p.color === c && p.type === PIECE_TYPES.KING) return { r: r, c: x }; } return null; }
-    function isSquareAttacked(b, tr, tc, att) {
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        const p = getCell(b, r, c);
-        if (p && p.color === att && p.stunned <= 0 && getPseudoMoves(b, r, c, true).some(m => m.toR === tr && m.toC === tc)) return true;
-      }
-      return false;
-    }
-    function isKingInCheck(b, c) { const k = findKing(b, c); return !k ? true : isSquareAttacked(b, k.r, k.c, OPPONENT[c]); }
-    function simulateMove(b, m) {
-      const nx = b.map(row => row.map(clonePiece));
-      setCell(nx, m.toR, m.toC, getCell(nx, m.fromR, m.fromC)); setCell(nx, m.fromR, m.fromC, null);
-      if (m.special === 'enpassant' && GameState.enPassantTarget) setCell(nx, GameState.enPassantTarget.victimR, GameState.enPassantTarget.victimC, null);
-      return nx;
-    }
-    function getLegalMoves(r, c) {
-      const p = getCell(GameState.board, r, c);
-      if (!p || p.color !== GameState.turn) return new Array();
-      return getPseudoMoves(GameState.board, r, c, false).filter(m => !(p.bonusMoves > 0 && m.isCapture) && !isKingInCheck(simulateMove(GameState.board, m), p.color));
-    }
-    function hasAnyLegalMoves(c) {
-      const prev = GameState.turn; GameState.turn = c; let has = false;
-      for (let r = 0; r < 8; r++) { for (let x = 0; x < 8; x++) { const p = getCell(GameState.board, r, x); if (p && p.color === c && getLegalMoves(r, x).length > 0) { has = true; break; } } if (has) break; }
-      GameState.turn = prev; return has;
-    }
-
-
-
-    function triggerActiveAugment(augId) {
-      if (GameState.isGameOver) return;
-      const color = GameState.turn, player = GameState.players[color], aug = player.augments.find(a => a.id === augId);
-      if (!aug || (aug.currentCd && aug.currentCd > 0) || aug.used) return;
-
-      if (augId === 'mid_time_warp') {
-        saveSnapshot(); aug.used = true; GameState.extraTurnQueued = true;
-        addLog(`[${color === 'white' ? '백' : '흑'}] 시간 왜곡 발동! 이동 후 추가 턴 예약.`);
-        renderAll(); return;
-      }
-      if (augId === 'end_resurrection') {
-        if (player.captured.length === 0) { alert('부활시킬 잡힌 기물이 없습니다.'); return; }
-        const revived = Array.from(player.captured).sort((a, b) => PIECE_VALUES[b.type] - PIECE_VALUES[a.type]).at(0);
-        saveSnapshot();
-        if (!spawnPieceInBackline(color, revived.type, { shield: 1 })) { GameState.history.pop(); alert('빈 칸이 없습니다.'); return; }
-        player.captured.splice(player.captured.indexOf(revived), 1);
-        aug.used = true;
-        addLog(`[${color === 'white' ? '백' : '흑'}] 사령술로 [${PIECE_LABELS[revived.type]}] 부활!`);
-        endTurn(); return;
+        if (p.shield > 0) pDiv.innerHTML += `<div class="status-shield"></div>`;
+        if (p.frozen > 0) pDiv.innerHTML += `<div class="status-frozen"></div>`;
+        sq.appendChild(pDiv);
       }
 
-      GameState.selectedSquare = null; GameState.validMoves = new Array();
-      GameState.activeSkillMode = { augId: augId, step: 1, firstTarget: null };
-      document.getElementById('btn-cancel-skill').classList.remove('hidden');
-      document.getElementById('action-hint').textContent = `[${aug.name}] 대상을 보드에서 터치하세요.`;
-      renderBoard();
+      const mv = state.validMoves.find(m => m.r === r && m.c === c);
+      if (mv) sq.innerHTML += mv.capture ? `<div class="capture-ring"></div>` : `<div class="move-dot"></div>`;
+
+      sq.onclick = () => handleSquareClick(r, c);
+      el.appendChild(sq);
     }
+  }
+}
+function renderCardHtml(card, idx, interactiveMode) {
+  return `
+    <div class="aug-card rarity-${card.rarity}" ${interactiveMode === 'draft' ? `onclick="selectDraftCard(${idx})"` : ''}>
+      <div class="card-top">
+        <div class="card-title">${card.name}</div>
+        <button class="card-info-btn" onclick="event.stopPropagation(); showSingleCardInfo('${card.id}')">?</button>
+      </div>
+      <div class="card-art">${card.icon}<span class="card-stamp">${card.type}</span></div>
+      <div class="card-desc">${card.desc}</div>
+      ${interactiveMode === 'deck' && card.type === 'ACTIVE'
+        ? `<button class="btn btn-gold card-use-btn" ${card.used ? 'disabled' : ''} onclick="activateDeckCard(${idx})">${card.used ? '사용 완료' : '발동하기'}</button>`
+        : `<div class="card-footer"><span>${card.phase}</span><span>${card.rarity}</span></div>`}
+    </div>`;
+}
 
-    function cancelSkill() {
-      GameState.activeSkillMode = null; GameState.selectedSquare = null; GameState.validMoves = new Array();
-      document.getElementById('btn-cancel-skill').classList.add('hidden');
-      document.getElementById('action-hint').textContent = '기물을 선택하거나 증강 스킬을 사용하세요.';
-      renderBoard();
-    }
+function renderDraftCards() {
+  document.getElementById('draftCardsContainer').innerHTML = state.draftChoices.map((c, i) => renderCardHtml(c, i, 'draft')).join('');
+}
 
-    function isValidSkillTarget(r, c) {
-      const mode = GameState.activeSkillMode;
-      if (!mode) return false;
-      const color = GameState.turn, p = getCell(GameState.board, r, c);
-      if (mode.augId === 'open_tactical_swap') return p && p.color === color && !(mode.step === 2 && mode.firstTarget.r === r && mode.firstTarget.c === c);
-      if (mode.augId === 'act_teleport_swap') return mode.step === 1 ? (p && p.color === color && p.type === PIECE_TYPES.teleporter) : (p && p.color === color && !(mode.firstTarget.r === r && mode.firstTarget.c === c));
-      if (mode.augId === 'mid_thunder_strike') return p && p.color !== color && p.type !== PIECE_TYPES.KING;
-      if (mode.augId === 'mid_shadow_veil') return p && p.color === color;
-      return false;
-    }
+function renderDeck() {
+  const side = state.activeTab === 'my' ? state.humanSide : (state.humanSide === 'w' ? 'b' : 'w');
+  const deck = state.decks[side];
+  document.getElementById('deckCountLabel').textContent = `${state.activeTab === 'my' ? '내 덱' : '상대 덱'} ${deck.length}/3`;
+  let html = '';
+  for (let i = 0; i < 3; i++) {
+    html += deck[i] ? renderCardHtml(deck[i], i, state.activeTab === 'my' ? 'deck' : 'view') : `<div class="aug-card empty">빈 슬롯</div>`;
+  }
+  document.getElementById('deckSlotsContainer').innerHTML = html;
+}
 
-    function handleSkillClick(r, c) {
-      if (!isValidSkillTarget(r, c)) return;
-      const mode = GameState.activeSkillMode, color = GameState.turn, player = GameState.players[color], aug = player.augments.find(a => a.id === mode.augId);
+function renderHistory() {
+  const el = document.getElementById('moveHistoryList');
+  el.innerHTML = state.history.slice(-12).map(h => `<span class="history-item ${h.isAug ? 'aug' : ''}">${h.text}</span>`).join(' ');
+}
 
-      if (mode.augId === 'open_tactical_swap' || mode.augId === 'act_teleport_swap') {
-        if (mode.step === 1) { mode.step = 2; mode.firstTarget = { r: r, c: c }; document.getElementById('action-hint').textContent = '교환할 두 번째 아군 기물을 터치하세요.'; renderBoard(); return; }
-        saveSnapshot();
-        const t1 = mode.firstTarget, tmp = getCell(GameState.board, t1.r, t1.c);
-        setCell(GameState.board, t1.r, t1.c, getCell(GameState.board, r, c)); setCell(GameState.board, r, c, tmp);
-        addLog(`[${aug.name}] 기물 위치 교환 완료!`); finishSkill(aug); return;
-      }
-      if (mode.augId === 'mid_thunder_strike') { saveSnapshot(); getCell(GameState.board, r, c).stunned = 2; addLog('낙뢰 강타! 적 기물 2턴 기절'); finishSkill(aug); return; }
-      if (mode.augId === 'mid_shadow_veil') { saveSnapshot(); const t = getCell(GameState.board, r, c); t.stealthed = true; t.shield += 1; addLog('그림자 장막 적용!'); finishSkill(aug); return; }
-    }
+function renderLogs() {
+  document.getElementById('logSection').innerHTML = state.logs.map(l => `<div>${l}</div>`).join('');
+}
 
-    function finishSkill(aug) {
-      if (aug && aug.cooldown) aug.currentCd = aug.cooldown;
-      GameState.activeSkillMode = null;
-      document.getElementById('btn-cancel-skill').classList.add('hidden');
-      document.getElementById('action-hint').textContent = '기물을 선택하거나 증강 스킬을 사용하세요.';
-      endTurn();
-    }
+function renderAll() {
+  renderBoard();
+  renderDeck();
+  document.getElementById('turnCounterText').textContent = `${state.halfMoves}수 진행`;
+  document.getElementById('whiteSubInfo').textContent = `${calcScore('w')}점`;
+  document.getElementById('blackSubInfo').textContent = `${calcScore('b')}점`;
+  document.getElementById('whitePlayerBox').classList.toggle('active-turn', state.turn === 'w');
+  document.getElementById('blackPlayerBox').classList.toggle('active-turn', state.turn === 'b');
+}
 
+function selectOpponent(mode) {
+  state.vsMode = mode;
+  document.getElementById('optVsAi').classList.toggle('selected', mode === 'ai');
+  document.getElementById('optVsLocal').classList.toggle('selected', mode === 'local');
+}
 
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.getElementById('tabMyDeck').classList.toggle('active', tab === 'my');
+  document.getElementById('tabOppDeck').classList.toggle('active', tab === 'opp');
+  document.getElementById('tabLog').classList.toggle('active', tab === 'log');
+  document.getElementById('deckSection').classList.toggle('hidden', tab === 'log');
+  document.getElementById('logSection').classList.toggle('hidden', tab !== 'log');
+  if (tab !== 'log') renderDeck();
+}
 
-    function executeMove(move, isAi) {
-      saveSnapshot();
-      const b = GameState.board, piece = getCell(b, move.fromR, move.fromC), target = getCell(b, move.toR, move.toC), color = piece.color, enemy = OPPONENT[color];
-      if (move.isCapture && target) {
-        if (target.evasion > 0 && Math.random() < target.evasion) { addLog(`[회피!] ${PIECE_LABELS[target.type]} 회피!`); piece.bonusMoves = 0; endTurn(); return; }
-        if (target.shield > 0) { target.shield -= 1; addLog(`[보호막!] ${PIECE_LABELS[target.type]} 방어 성공!`); piece.bonusMoves = 0; endTurn(); return; }
-        GameState.players[enemy].captured.push(target);
-        addLog(`[포획] ${PIECE_LABELS[piece.type]} ➔ ${PIECE_LABELS[target.type]}`);
+function startGame() {
+  state.gameMode = document.getElementById('modeSelect').value;
+  const sd = document.getElementById('sideDiffSelect').value;
+  state.humanSide = sd.startsWith('b') ? 'b' : 'w';
+  state.aiDifficulty = sd.endsWith('hard') ? 'hard' : 'normal';
+  const rVal = document.getElementById('ruleSelect').value;
+  if (rVal === 'random') {
+    const keys = Object.keys(RULES).filter(k => k !== 'none');
+    state.activeRule = Math.random() < 0.3 ? keys[Math.floor(Math.random() * keys.length)] : 'none';
+  } else state.activeRule = rVal;
 
-        // 폭격병 특수 효과: 포획 시 인접 적 1기 기절
-        if (piece.type === PIECE_TYPES.bomber) {
-          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-            const nr = move.toR + dr, nc = move.toC + dc;
-            if (inBounds(nr, nc)) { const adj = getCell(b, nr, nc); if (adj && adj.color === enemy && adj.type !== PIECE_TYPES.KING) { adj.stunned = 1; break; } }
-          }
-        }
-        if (target.type === PIECE_TYPES.KING) { setCell(b, move.toR, move.toC, piece); setCell(b, move.fromR, move.fromC, null); endGame(color, '상대 킹 포획!'); return; }
-      } else if (move.special === 'enpassant' && GameState.enPassantTarget) {
-        const ep = getCell(b, GameState.enPassantTarget.victimR, GameState.enPassantTarget.victimC);
-        if (ep) GameState.players[enemy].captured.push(ep);
-        setCell(b, GameState.enPassantTarget.victimR, GameState.enPassantTarget.victimC, null);
-      }
+  state.screen = 'game';
+  state.board = initStandardBoard();
+  state.turn = 'w';
+  state.halfMoves = 0;
+  state.actionsLeft = 1;
+  state.decks = { w: [], b: [] };
+  const rCount = state.activeRule === 'dicegod' ? 3 : 1;
+  state.rerolls = { w: rCount, b: rCount };
+  state.history = [];
+  state.logs = [];
+  state.gameOver = false;
 
-      setCell(b, move.toR, move.toC, piece); setCell(b, move.fromR, move.fromC, null); piece.hasMoved = true;
-      if (move.special === 'castle_k') { const rk = getCell(b, move.toR, 7); setCell(b, move.toR, 5, rk); setCell(b, move.toR, 7, null); if (rk) rk.hasMoved = true; }
-      else if (move.special === 'castle_q') { const rq = getCell(b, move.toR, 0); setCell(b, move.toR, 3, rq); setCell(b, move.toR, 0, null); if (rq) rq.hasMoved = true; }
-      GameState.enPassantTarget = move.special === 'double' ? { r: move.fromR + (color === COLORS.WHITE ? -1 : 1), c: move.fromC, victimR: move.toR, victimC: move.toC } : null;
+  document.getElementById('lobbyPanel').classList.add('hidden');
+  document.getElementById('playersRow').classList.remove('hidden');
+  document.getElementById('phaseBadge').textContent = state.gameMode.toUpperCase();
+  const rb = document.getElementById('activeRuleBadge');
+  rb.classList.remove('hidden');
+  rb.textContent = `RULE: ${RULES[state.activeRule].name}`;
+  document.getElementById('subtitleText').textContent = `대전 중 · ${state.vsMode === 'ai' ? 'AI 대전' : '2인 로컬'}`;
 
-      if (move.isCapture && GameState.activeRule === 'rule_bloodlust' && piece.bonusMoves === 0) {
-        piece.bonusMoves = 1; GameState.selectedSquare = { r: move.toR, c: move.toC }; GameState.validMoves = getLegalMoves(move.toR, move.toC);
-        if (GameState.validMoves.length > 0 && !isAi) { addLog('[피의 축제] 추가 이동 기회!'); renderAll(); return; }
-      }
-      piece.bonusMoves = 0;
-      if (move.special === 'promo') { if (isAi) { piece.type = PIECE_TYPES.QUEEN; endTurn(); } else openPromotionModal(piece); return; }
-      endTurn();
-    }
+  addLog(`대국이 시작되었습니다! 전역 규칙: [${RULES[state.activeRule].name}]`);
+  renderAll();
+  queueDraft('OPENING');
+}
 
-    function openPromotionModal(piece) {
-      const m = document.getElementById('choice-modal'), opts = document.getElementById('choice-options');
-      document.getElementById('choice-title').textContent = '폰 승급'; opts.innerHTML = '';
-      Array.of(PIECE_TYPES.QUEEN, PIECE_TYPES.ROOK, PIECE_TYPES.BISHOP, PIECE_TYPES.KNIGHT).forEach(t => {
-        const btn = document.createElement('button'); btn.className = 'btn-gold'; btn.textContent = `${PIECE_SYMBOLS[piece.color][t]} ${PIECE_LABELS[t]}`;
-        btn.onclick = () => { piece.type = t; m.classList.add('hidden'); endTurn(); }; opts.appendChild(btn);
-      });
-      m.classList.remove('hidden');
-    }
+function endGame(winner, reason) {
+  state.gameOver = true;
+  renderAll();
+  addLog(`🏆 게임 종료! ${reason}`);
+  setTimeout(() => alert(`🏆 ${winner === 'w' ? '백' : '흑'} 승리!\n${reason}`), 150);
+}
 
-    function endTurn() {
-      GameState.selectedSquare = null; GameState.validMoves = new Array();
-      const cur = GameState.turn, nxt = OPPONENT[cur];
-      if (GameState.extraTurnQueued) {
-        GameState.extraTurnQueued = false; addLog('[추가 턴] 한 번 더 행동합니다!'); renderAll();
-        if (GameState.mode === 'ai' && cur === COLORS.BLACK) setTimeout(runAiTurn, 400); return;
-      }
-      GameState.turn = nxt; if (nxt === COLORS.WHITE) GameState.fullTurn += 1;
-      const np = GameState.players[nxt];
-      np.augments.forEach(a => { if (a.currentCd > 0) a.currentCd -= 1; });
+function resetToLobby() {
+  state.screen = 'lobby';
+  document.getElementById('lobbyPanel').classList.remove('hidden');
+  document.getElementById('playersRow').classList.add('hidden');
+  document.getElementById('activeRuleBadge').classList.add('hidden');
+  document.getElementById('draftModal').classList.remove('open');
+  state.board = initStandardBoard();
+  renderBoard();
+}
 
-      eachPlayerPiece(nxt, p => {
-        if (p.stunned > 0) p.stunned -= 1;
-        if (p.stealthed && p.type !== PIECE_TYPES.assassin) p.stealthed = false;
-        // 유랑상인 패시브: 4턴마다 아군 킹 보호막 +1
-        if (p.type === PIECE_TYPES.merchant) {
-          p.survivalTurns = (p.survivalTurns || 0) + 1;
-          if (p.survivalTurns % 4 === 0) {
-            eachPlayerPiece(nxt, k => { if (k.type === PIECE_TYPES.KING) k.shield += 1; });
-            addLog(`[유랑상인] 생존 보상으로 ${nxt === 'white' ? '백' : '흑'} 킹 보호막 +1!`);
-          }
-        }
-      });
+function showSingleCardInfo(id) {
+  const c = ALL_CARDS.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('infoModalTitle').textContent = `${c.icon} ${c.name} (${c.phase})`;
+  document.getElementById('infoModalBody').innerHTML = `<div class="wiki-item"><strong>유형:</strong> ${c.type} / <strong>등급:</strong> ${c.rarity}<br><br>${c.desc}</div>`;
+  document.getElementById('infoModal').classList.add('open');
+}
 
-      const chk = isKingInCheck(GameState.board, nxt);
-      if (!hasAnyLegalMoves(nxt)) { endGame(chk ? cur : null, chk ? `체크메이트! ${cur === 'white' ? '백' : '흑'} 승리!` : '스테일메이트 무승부!'); return; }
-      else if (chk) addLog(`[체크!] ${nxt === 'white' ? '백' : '흑'} 킹이 위협받고 있습니다!`);
-      renderAll();
-      if (checkDraft(nxt)) return;
-      if (GameState.mode === 'ai' && nxt === COLORS.BLACK && !GameState.isGameOver) setTimeout(runAiTurn, 400);
-    }
+function showActiveRuleInfo() {
+  const r = RULES[state.activeRule];
+  document.getElementById('infoModalTitle').textContent = `전역 규칙: ${r.name}`;
+  document.getElementById('infoModalBody').innerHTML = `<div class="wiki-item">${r.desc}</div>`;
+  document.getElementById('infoModal').classList.add('open');
+}
 
-    function endGame(win, reason) {
-      GameState.isGameOver = true; renderAll();
-      document.getElementById('gameover-title').textContent = win ? `${win === 'white' ? '백(White)' : '흑(Black)'} 승리!` : '무승부';
-      document.getElementById('gameover-reason').textContent = reason;
-      document.getElementById('gameover-modal').classList.remove('hidden');
-    }
+function openWikiModal(tab) {
+  document.getElementById('infoModalTitle').textContent = tab === 'pieces' ? '기물 백과사전' : `증강 카드 도감 (${ALL_CARDS.length}종)`;
+  const body = document.getElementById('infoModalBody');
+  if (tab === 'pieces') {
+    body.innerHTML = Object.entries(PIECES).map(([k, v]) => `<div class="wiki-item"><strong>${v.iconW} ${v.name}</strong> (가치: ${v.val})<br>${v.desc}</div>`).join('');
+  } else {
+    body.innerHTML = ALL_CARDS.map(c => `<div class="wiki-item"><strong>${c.icon} ${c.name}</strong> [${c.phase} · ${c.type}]<br>${c.desc}</div>`).join('');
+  }
+  document.getElementById('infoModal').classList.add('open');
+}
 
-    function checkDraft(color) {
-      const p = GameState.players[color], t = GameState.fullTurn;
-      let st = null;
-      if (!p.draftedStages.init && t === 1) st = 'init';
-      else if (!p.draftedStages.opening && t >= 4) st = 'opening';
-      else if (!p.draftedStages.middle && t >= 9) st = 'middle';
-      else if (!p.draftedStages.end && t >= 15) st = 'end';
-      if (!st) return false;
-      p.draftedStages[st] = true;
+function closeInfoModal() {
+  document.getElementById('infoModal').classList.remove('open');
+}
 
-      if (GameState.mode === 'ai' && color === COLORS.BLACK) {
-        const cands = getCandidates(color, st); if (cands.length > 0) applyAugment(color, cands.at(0), true);
-        if (st === 'init' && GameState.activeRule === 'rule_arcane_chaos') {
-          const c2 = getCandidates(color, 'opening'); if (c2.length > 0) applyAugment(color, c2.at(0), true);
-        }
-        return false;
-      }
-      openDraftModal(color, st); return true;
-    }
-
-    function getCandidates(color, st) {
-      const owned = GameState.players[color].augments.map(a => a.id);
-      const pool = (st === 'init' || st === 'opening')
-        ? AUGMENT_POOL.filter(a => (a.category === 'opening' || a.category === 'piece') && !owned.includes(a.id))
-        : AUGMENT_POOL.filter(a => (a.category === st || a.category === 'piece') && !owned.includes(a.id));
-      return Array.from(pool).sort(() => Math.random() - 0.5).slice(0, 3);
-    }
-
-    function openDraftModal(color, st, isBonusChaos) {
-      const m = document.getElementById('draft-modal'), cards = document.getElementById('draft-cards'), rr = document.getElementById('btn-reroll'), pl = GameState.players[color];
-      document.getElementById('draft-title').textContent = `[${color === 'white' ? '백' : '흑'}] ${isBonusChaos ? '비전 폭주 보너스 증강' : '증강 선택'}`;
-      const draw = () => {
-        cards.innerHTML = '';
-        getCandidates(color, st).forEach(aug => {
-          const cardEl = buildAugmentCardElement(aug, true, () => {
-            m.classList.add('hidden');
-            applyAugment(color, aug, false);
-            if (!isBonusChaos && st === 'init' && GameState.activeRule === 'rule_arcane_chaos') {
-              openDraftModal(color, 'opening', true);
-            }
-          });
-          cards.appendChild(cardEl);
-        });
-        rr.textContent = `새로고침 (${pl.rerolls}회 남음)`; rr.disabled = pl.rerolls <= 0;
-      };
-      rr.onclick = () => { if (pl.rerolls > 0) { pl.rerolls -= 1; draw(); } };
-      draw(); m.classList.remove('hidden');
-    }
-
-    function applyAugment(color, tpl, silentAi) {
-      const copy = Object.assign({}, tpl);
-      GameState.players[color].augments.push(copy);
-      if (copy.onSelect) copy.onSelect(color);
-      addLog(`[증강] ${color === 'white' ? '백' : '흑'}: [${copy.name}] 획득`);
-      renderAll();
-      if (!silentAi && GameState.mode === 'ai' && GameState.turn === COLORS.BLACK && !GameState.isGameOver) setTimeout(runAiTurn, 400);
-    }
-
-
-
-    function runAiTurn() {
-      if (GameState.isGameOver || GameState.turn !== COLORS.BLACK) return;
-      const all = new Array();
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = getCell(GameState.board, r, c); if (p && p.color === COLORS.BLACK) getLegalMoves(r, c).forEach(m => all.push(m)); }
-      if (all.length === 0) return;
-      all.sort((a, b) => {
-        const tA = getCell(GameState.board, a.toR, a.toC), tB = getCell(GameState.board, b.toR, b.toC);
-        return ((b.isCapture && tB ? PIECE_VALUES[tB.type] : 0) - (a.isCapture && tA ? PIECE_VALUES[tA.type] : 0)) + (Math.random() - 0.5);
-      });
-      executeMove(all.at(0), true);
-    }
-
-    function renderAll() {
-      const ro = START_RULES.find(r => r.id === GameState.activeRule);
-      document.getElementById('header-rule-pill').textContent = ro ? `규칙: ${ro.name}` : '규칙: 표준';
-      document.getElementById('turn-indicator').textContent = GameState.turn === COLORS.WHITE ? '백(White) 차례' : '흑(Black) 차례';
-      document.getElementById('turn-counter').textContent = `턴 ${GameState.fullTurn}`;
-      document.getElementById('btn-undo').disabled = GameState.history.length === 0 || GameState.isGameOver;
-
-      renderBoard();
-      renderCapturedBars();
-      renderAugmentPanel(COLORS.WHITE);
-      renderAugmentPanel(COLORS.BLACK);
-    }
-
-    function renderCapturedBars() {
-      // 흑이 잡은 기물 = 백(white)의 captured 배열에 쌓인 기물
-      document.getElementById('captured-black').innerHTML = GameState.players.white.captured.map(p => `<span>${PIECE_SYMBOLS[p.color][p.type]}</span>`).join('');
-      // 백이 잡은 기물 = 흑(black)의 captured 배열에 쌓인 기물
-      document.getElementById('captured-white').innerHTML = GameState.players.black.captured.map(p => `<span>${PIECE_SYMBOLS[p.color][p.type]}</span>`).join('');
-    }
-
-    function renderBoard() {
-      const el = document.getElementById('chess-board'); el.innerHTML = '';
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        const sq = document.createElement('div');
-        sq.className = `square ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
-        if (GameState.selectedSquare && GameState.selectedSquare.r === r && GameState.selectedSquare.c === c) sq.classList.add('selected');
-        const mv = GameState.validMoves.find(m => m.toR === r && m.toC === c);
-        if (mv) sq.classList.add(mv.isCapture ? 'valid-capture' : 'valid-move');
-        if (GameState.activeSkillMode && isValidSkillTarget(r, c)) sq.classList.add('valid-skill');
-
-        const p = getCell(GameState.board, r, c);
-        if (p) {
-          const sp = document.createElement('span'); sp.className = `piece ${p.color} ${p.stealthed ? 'stealthed' : ''}`; sp.textContent = PIECE_SYMBOLS[p.color][p.type]; sq.appendChild(sp);
-          const bg = new Array();
-          if (p.shield > 0) bg.push(`🛡️${p.shield}`); if (p.stunned > 0) bg.push(`⚡${p.stunned}`); if (p.evasion > 0) bg.push('💨');
-          if (bg.length > 0) { const st = document.createElement('div'); st.className = 'status-icons'; st.textContent = bg.join(''); sq.appendChild(st); }
-          if (SPECIAL_PIECE_INFO[p.type]) {
-            const tg = document.createElement('span'); tg.className = 'piece-subtag'; tg.textContent = PIECE_LABELS[p.type]; sq.appendChild(tg);
-          }
-        }
-        sq.onclick = () => onSquareClick(r, c);
-        el.appendChild(sq);
-      }
-    }
-
-    function renderAugmentPanel(color) {
-      const pl = GameState.players[color];
-      const list = document.getElementById(`augments-${color}`); list.innerHTML = '';
-      pl.augments.forEach(aug => {
-        // 보유 증강 표시판에도 카드 일러스트 + 설명 + 신규 기물 정보(아이콘/설명/점수) 동일하게 표시
-        const card = buildAugmentCardElement(aug, false);
-        if (aug.turnCost || aug.id === 'mid_time_warp') {
-          const btn = document.createElement('button'); btn.className = 'btn-purple'; btn.style.marginTop = '6px';
-          if (aug.used) { btn.textContent = '사용 완료'; btn.disabled = true; }
-          else if (aug.currentCd && aug.currentCd > 0) { btn.textContent = `쿨타임 (${aug.currentCd}턴)`; btn.disabled = true; }
-          else { btn.textContent = aug.turnCost ? '➡ 스킬 사용 (턴 소모)' : '즉시 발동'; btn.disabled = GameState.turn !== color || GameState.isGameOver || (GameState.mode === 'ai' && color === COLORS.BLACK); }
-          btn.onclick = () => triggerActiveAugment(aug.id);
-          card.appendChild(btn);
-        }
-        list.appendChild(card);
-      });
-    }
-
-    function onSquareClick(r, c) {
-      if (GameState.isGameOver || (GameState.mode === 'ai' && GameState.turn === COLORS.BLACK)) return;
-      if (GameState.activeSkillMode) { handleSkillClick(r, c); return; }
-      const mv = GameState.validMoves.find(m => m.toR === r && m.toC === c);
-      if (mv) { executeMove(mv, false); return; }
-      const p = getCell(GameState.board, r, c);
-      if (p && p.color === GameState.turn) {
-        if (GameState.selectedSquare && getCell(GameState.board, GameState.selectedSquare.r, GameState.selectedSquare.c)?.bonusMoves > 0) return;
-        GameState.selectedSquare = { r: r, c: c }; GameState.validMoves = getLegalMoves(r, c); renderBoard();
-      } else {
-        if (GameState.selectedSquare && getCell(GameState.board, GameState.selectedSquare.r, GameState.selectedSquare.c)?.bonusMoves > 0) return;
-        GameState.selectedSquare = null; GameState.validMoves = new Array(); renderBoard();
-      }
-    }
-
-    function addLog(msg) {
-      const el = document.getElementById('game-log'), d = document.createElement('div');
-      d.textContent = `[T${GameState.fullTurn}] ${msg}`;
-      el.appendChild(d); el.scrollTop = el.scrollHeight;
-    }
-
-    // 로비 초기화
-    initLobby();
-  </script>
+state.board = initStandardBoard();
+renderBoard();
+renderDeck();
+</script>
 </body>
 </html>
-
