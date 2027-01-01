@@ -1074,7 +1074,7 @@ function applyCardEffect(side, card, pos) {
     case 'md_blizzard': ['w','b'].forEach(s => { const k = findKing(s); if (k) k.p.frozen = 3; }); break;
     case 'md_alekhine': for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && ['R','Q'].includes(state.board[r][c].type)) state.board[r][c].shield = 99; break;
     case 'md_pawnstorm': {
-      const rows = side === 'w' ? [1,2,3,4,5,6] :;
+      const rows = side === 'w' ? [1,2,3,4,5,6] : [6,5,4,3,2,1];
       for (const r of rows) for (let c=0;c<8;c++) {
         const p = state.board[r][c];
         if (p?.color === side && PIECES[p.type]?.pawnLike && inBounds(r+dir, c) && !state.board[r+dir][c]) {
