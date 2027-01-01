@@ -957,13 +957,18 @@ function isValidCardTarget(side, targetType, r, c) {
   if (targetType === 'enemy_nonking') return !isAlly && !info.isKing;
   return false;
 }
-
 function applyCardEffect(side, card, pos) {
   const opp = side === 'w' ? 'b' : 'w';
   const homeBack = side === 'w' ? 7 : 0;
   const homePawn = side === 'w' ? 6 : 1;
   const dir = side === 'w' ? -1 : 1;
   const t = pos ? state.board[pos.r][pos.c] : null;
+
+  const findKing = (s) => {
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (state.board[r][c]?.color === s && PIECES[state.board[r][c].type]?.isKing) return { r, c, p: state.board[r][c] };
+    return null;
+  };
+  const randPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   switch (card.id) {
     case 'op_squire': [0,1,6,7].forEach(c => { if (state.board[homePawn][c]) state.board[homePawn][c].type = 'SQUIRE'; }); break;
@@ -972,62 +977,269 @@ function applyCardEffect(side, card, pos) {
     case 'op_fanatic': for (let c=0;c<8;c++) if (state.board[homePawn][c]) state.board[homePawn][c].type = 'FANATIC'; break;
     case 'op_alfil': [0,7].forEach(c => { if (!state.board[homePawn+dir][c]) state.board[homePawn+dir][c] = createPiece('ALFIL', side); }); break;
     case 'op_qcav': if (state.board[homePawn][3]) state.board[homePawn][3].type = 'N'; break;
+    case 'op_london':
+      if (state.board[homePawn][3] && !state.board[homePawn+dir*2][3]) { state.board[homePawn+dir*2][3] = state.board[homePawn][3]; state.board[homePawn][3] = null; }
+      if (state.board[homePawn][2] && !state.board[homePawn+dir][2]) { state.board[homePawn+dir][2] = state.board[homePawn][2]; state.board[homePawn][2] = null; }
+      if (state.board[homeBack][2] && !state.board[homePawn+dir*3][5]) { state.board[homePawn+dir*3][5] = state.board[homeBack][2]; state.board[homeBack][2] = null; }
+      break;
+    case 'op_rocket': state.effects.rocket[side] = true; break;
     case 'op_citadel': if (state.board[homeBack][5]) state.board[homeBack][5].type = 'R'; break;
     case 'op_koth': state.effects.koth[side] = true; break;
-    case 'op_rocket': state.effects.rocket[side] = true; break;
+    case 'op_capital': {
+      const rooks = [0,7].filter(c => state.board[homeBack][c]?.type === 'R');
+      if (rooks.length && state.board[homeBack][4]) {
+        const rc = randPick(rooks);
+        [state.board[homeBack][4], state.board[homeBack][rc]] = [state.board[homeBack][rc], state.board[homeBack][4]];
+      }
+      break;
+    }
+    case 'op_checker': [0,1,6,7].forEach(c => { if (!state.board[homePawn+dir][c]) state.board[homePawn+dir][c] = createPiece('CHECKER', side); }); break;
+    case 'op_rogue': if (state.board[homeBack][3]) state.board[homeBack][3].shield = 99; break;
     case 'op_sprint': state.effects.sprint[side] = true; break;
     case 'op_early': state.effects.earlyPromo[side] = true; break;
-    case 'op_rogue': if (state.board[homeBack][3]) state.board[homeBack][3].shield = 99; break;
-    case 'op_checker': [0,1,6,7].forEach(c => { if (!state.board[homePawn+dir][c]) state.board[homePawn+dir][c] = createPiece('CHECKER', side); }); break;
     case 'op_dutch': [0,1,2,5,6,7].forEach(c => { if (state.board[homeBack][c]) state.board[homeBack][c].type = 'WINDMILL'; }); break;
+    case 'op_false':
+      for (let c=0;c<8;c++) if (state.board[homePawn][c] && !state.board[homePawn+dir][c]) { state.board[homePawn+dir][c] = state.board[homePawn][c]; state.board[homePawn][c] = null; }
+      break;
     case 'op_princess': if (state.board[homeBack][0]) state.board[homeBack][0].type = 'PRINCESS'; break;
     case 'op_iqp': { const opP = opp === 'w' ? 6 : 1; state.board[opP][2] = null; state.board[opP][4] = null; break; }
     case 'op_nineline': [0,7].forEach(c => { if (state.board[homeBack][c]?.type === 'R') state.board[homeBack][c] = null; }); if (state.board[homeBack][3]) state.board[homeBack][3].type = 'NINELINE'; break;
     case 'op_tengu': [2,5].forEach(c => { if (state.board[homeBack][c]?.type === 'B') state.board[homeBack][c] = null; }); if (state.board[homeBack][3]) state.board[homeBack][3].type = 'TENGU'; break;
+    case 'op_horde':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && !PIECES[state.board[r][c].type]?.isKing) state.board[r][c] = null;
+      [homeBack, homePawn, homePawn+dir].forEach(r => { for (let c=0;c<8;c++) if (!state.board[r][c]) state.board[r][c] = createPiece('P', side); });
+      break;
+    case 'op_colossus':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && PIECES[state.board[r][c].type]?.pawnLike) state.board[r][c] = null;
+      [2,3,4,5].forEach(c => { if (!state.board[homePawn][c]) state.board[homePawn][c] = createPiece('CORE', side); });
+      if (!state.board[homePawn+dir][3]) state.board[homePawn+dir][3] = createPiece('COLOSSUS', side);
+      else state.board[homePawn+dir][3].type = 'COLOSSUS';
+      break;
     case 'op_merchant': if (state.board[homeBack][4]) state.board[homeBack][4].type = 'MERCHANT'; break;
     case 'md_windmill': if (t) t.type = 'WINDMILL'; break;
     case 'md_jester': if (t) t.type = 'JESTER'; break;
+    case 'md_deceive': { const ek = findKing(opp); if (ek) ek.p.shield = 3; break; }
+    case 'md_knightmate':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        const p = state.board[r][c];
+        if (p?.color === side) { if (PIECES[p.type]?.isKing) p.type = 'ROYAL_KNIGHT'; else if (p.type === 'N') p.type = 'MANN'; }
+      }
+      break;
+    case 'md_swapking': {
+      const mk = findKing(side);
+      if (mk && t && pos) { [state.board[mk.r][mk.c], state.board[pos.r][pos.c]] = [state.board[pos.r][pos.c], state.board[mk.r][mk.c]]; }
+      break;
+    }
+    case 'md_split':
+      if (t && pos) {
+        t.type = 'R';
+        for (const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+          if (inBounds(pos.r+dr, pos.c+dc) && !state.board[pos.r+dr][pos.c+dc]) { state.board[pos.r+dr][pos.c+dc] = createPiece('B', side); break; }
+        }
+      }
+      break;
     case 'md_pm': if (t) t.type = 'PM'; break;
+    case 'md_stealth': if (t) t.shield = 5; break;
+    case 'md_dice': {
+      const picked = randPick(['P','N','B','R','Q','K']);
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && state.board[r][c].type === picked) state.board[r][c].frozen = 2;
+      addLog(`🎲 주사위 결과: 상대 [${PIECES[picked].name}] 2수 빙결!`);
+      break;
+    }
+    case 'md_log': if (t) t.type = 'LOG'; break;
+    case 'md_panic':
+      if (t && pos) {
+        const mvs = getValidMoves(pos.r, pos.c);
+        if (mvs.length) { const m = randPick(mvs); state.board[m.r][m.c] = t; state.board[pos.r][pos.c] = null; }
+      }
+      break;
+    case 'md_blackbox': {
+      const actives = MIDDLE_CARDS.filter(c => c.type === 'ACTIVE' && c.target === 'none' && c.id !== 'md_blackbox');
+      const rnd = randPick(actives);
+      addLog(`⬛ 검은 상자에서 [${rnd.name}] 발동!`);
+      applyCardEffect(side, rnd, null);
+      break;
+    }
     case 'md_ram': if (t) t.type = 'RAM'; break;
+    case 'md_pray': for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && state.board[r][c].type === 'N') state.board[r][c].type = 'B'; break;
     case 'md_captain': if (t) t.type = 'CAPTAIN'; break;
     case 'md_rider': if (t) t.type = 'RIDER'; break;
+    case 'md_lightning':
+      for (let i=0;i<3;i++) {
+        const rr = Math.floor(Math.random()*8), cc = Math.floor(Math.random()*8);
+        if (state.board[rr][cc] && !PIECES[state.board[rr][cc].type]?.isKing) state.board[rr][cc] = null;
+      }
+      addLog('⚡ 보드 무작위 3칸에 벼락이 떨어졌습니다!');
+      break;
+    case 'md_blizzard': ['w','b'].forEach(s => { const k = findKing(s); if (k) k.p.frozen = 3; }); break;
+    case 'md_alekhine': for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && ['R','Q'].includes(state.board[r][c].type)) state.board[r][c].shield = 99; break;
+    case 'md_pawnstorm': {
+      const rows = side === 'w' ? [1,2,3,4,5,6] :;
+      for (const r of rows) for (let c=0;c<8;c++) {
+        const p = state.board[r][c];
+        if (p?.color === side && PIECES[p.type]?.pawnLike && inBounds(r+dir, c) && !state.board[r+dir][c]) {
+          state.board[r+dir][c] = p; state.board[r][c] = null;
+        }
+      }
+      break;
+    }
+    case 'md_berserker': case 'md_siren': case 'md_cheetah': {
+      const map = { md_berserker: 'BERSERKER', md_siren: 'SIREN', md_cheetah: 'CHEETAH' };
+      const rks = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && state.board[r][c].type === 'R') rks.push(state.board[r][c]);
+      if (rks.length) randPick(rks).type = map[card.id];
+      break;
+    }
     case 'md_missionary': if (t) t.type = 'MISSIONARY'; break;
+    case 'md_vortex': {
+      const list = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        const p = state.board[r][c];
+        if (p?.color === opp && !PIECES[p.type]?.isKing && !PIECES[p.type]?.pawnLike) list.push({ r, c, p });
+      }
+      const shuffled = [...list].sort(() => Math.random() - 0.5);
+      list.forEach((slot, idx) => { state.board[slot.r][slot.c] = shuffled[idx].p; });
+      break;
+    }
+    case 'md_boxing': {
+      const pns = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && state.board[r][c].type === 'P') pns.push(state.board[r][c]);
+      pns.sort(() => Math.random() - 0.5).slice(0, 2).forEach(p => p.type = 'BOXER');
+      break;
+    }
     case 'md_paladin': if (t) t.type = 'PALADIN'; break;
     case 'md_grasshopper': if (t) t.type = 'GRASSHOPPER'; break;
     case 'md_dragon': if (t) t.type = 'DRAGON'; break;
     case 'md_tomb': if (t) t.type = 'TOMB'; break;
     case 'md_idol': if (t) t.type = 'IDOL'; break;
+    case 'md_monsignor': for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && state.board[r][c].type === 'B') state.board[r][c].type = 'ARCHBISHOP'; break;
+    case 'md_bongcloud': {
+      const mk = findKing(side);
+      if (mk && inBounds(mk.r+dir*2, mk.c) && !state.board[mk.r+dir][mk.c] && !state.board[mk.r+dir*2][mk.c]) {
+        state.board[mk.r+dir*2][mk.c] = mk.p; state.board[mk.r][mk.c] = null;
+      }
+      break;
+    }
+    case 'md_freeze3': {
+      const en = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && !PIECES[state.board[r][c].type]?.isKing) en.push(state.board[r][c]);
+      en.sort(() => Math.random() - 0.5).slice(0, 3).forEach(p => p.frozen = 3);
+      break;
+    }
+    case 'md_greekgift': {
+      if (pos) state.board[pos.r][pos.c] = null;
+      const ek = findKing(opp);
+      if (ek) for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) {
+        const nr = ek.r+dr, nc = ek.c+dc;
+        if (inBounds(nr, nc) && state.board[nr][nc]?.color === opp && PIECES[state.board[nr][nc].type]?.pawnLike) state.board[nr][nc] = null;
+      }
+      break;
+    }
     case 'md_cannon': if (t) t.type = 'CANNON'; break;
     case 'md_magical': if (t) t.type = 'MAGICALGIRL'; break;
     case 'md_reaper': if (t) t.type = 'REAPER'; break;
     case 'md_slime': if (t) t.type = 'SLIME'; break;
+    case 'md_alibaba': for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && state.board[r][c].type === 'N') state.board[r][c].type = 'CAMEL'; break;
     case 'md_parrot': if (t) t.type = 'PARROT'; break;
     case 'md_archbishop': if (t) t.type = 'ARCHBISHOP'; break;
     case 'md_chancellor': if (t) t.type = 'CHANCELLOR'; break;
     case 'md_amazon': case 'ed_awaken': if (t) t.type = 'AMAZON'; break;
     case 'md_wizard': if (t) t.type = 'WIZARD'; break;
-    case 'md_stealth': if (t) t.shield = 5; break;
-    case 'md_truce': state.timers.truce = 4; break;
-    case 'md_blizzard':
-    case 'md_freeze3':
-      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && !PIECES[state.board[r][c].type]?.isKing && Math.random()<0.35) state.board[r][c].frozen = 3;
+    case 'md_mongol': for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && !PIECES[state.board[r][c].type]?.isKing) state.board[r][c].type = 'N'; break;
+    case 'ed_exch':
+      if (t && pos) {
+        const tp = t.type; state.board[pos.r][pos.c] = null;
+        for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && state.board[r][c].type === tp) { state.board[r][c] = null; return; }
+      }
       break;
-    case 'md_alekhine':
-      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && ['R','Q'].includes(state.board[r][c].type)) state.board[r][c].shield = 99;
+    case 'ed_icbm':
+      if (pos) {
+        state.board[pos.r][pos.c] = null;
+        for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && state.board[r][c].type === 'Q') {
+          for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) {
+            const nr=r+dr, nc=c+dc;
+            if (inBounds(nr, nc) && state.board[nr][nc] && !PIECES[state.board[nr][nc].type]?.isKing) state.board[nr][nc] = null;
+          }
+          return;
+        }
+      }
       break;
-    case 'md_mongol':
-      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && !PIECES[state.board[r][c].type]?.isKing) state.board[r][c].type = 'N';
+    case 'ed_zealot': {
+      const pns = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && state.board[r][c].type === 'P') pns.push(state.board[r][c]);
+      pns.slice(0, 3).forEach(p => p.type = 'FANATIC');
       break;
+    }
+    case 'ed_twisted': if (t) t.type = 'MONSTER'; break;
+    case 'ed_mill': {
+      const en = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && !PIECES[state.board[r][c].type]?.isKing) en.push(state.board[r][c]);
+      en.sort(() => Math.random() - 0.5).slice(0, 3).forEach(p => p.type = 'WINDMILL');
+      break;
+    }
     case 'ed_wall': if (pos) [-1,0,1].forEach(dc => { if (inBounds(pos.r, pos.c+dc) && !state.board[pos.r][pos.c+dc]) state.board[pos.r][pos.c+dc] = createPiece('WALL', 'n'); }); break;
     case 'ed_lobster': if (pos) state.board[pos.r][pos.c] = createPiece('LOBSTER', side); break;
     case 'ed_ultimate': state.effects.ultimatePromo[side] = true; break;
-    case 'ed_emperor': state.effects.emperor[side] = true; break;
+    case 'ed_gale':
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        const p = state.board[r][c];
+        if (!p || PIECES[p.type]?.isKing) continue;
+        let alone = true;
+        for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) if ((dr||dc) && inBounds(r+dr, c+dc) && state.board[r+dr][c+dc]) alone = false;
+        if (alone) state.board[r][c] = null;
+      }
+      break;
+    case 'ed_exile':
+      if (t && pos) {
+        const destR = opp === 'w' ? 7 : 0;
+        for (let c=0;c<8;c++) if (!state.board[destR][c]) { state.board[destR][c] = t; state.board[pos.r][pos.c] = null; break; }
+      }
+      break;
+    case 'ed_brutus': {
+      const rks = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === side && state.board[r][c].type === 'R') rks.push(state.board[r][c]);
+      if (rks.length) randPick(rks).type = 'BRUTUS';
+      break;
+    }
+    case 'ed_unicorn': if (t) t.type = 'UNICORN'; break;
     case 'ed_vip': if (t) t.type = 'VIP'; break;
+    case 'ed_othello':
+      for (let r=0;r<8;r++) for (let c=1;c<7;c++) {
+        if (state.board[r][c]?.color === opp && !PIECES[state.board[r][c].type]?.isKing && state.board[r][c-1]?.color === side && state.board[r][c+1]?.color === side) state.board[r][c].color = side;
+      }
+      break;
     case 'ed_mindctrl': if (t) t.color = side; break;
+    case 'ed_extinct':
+      if (t) {
+        const tp = t.type;
+        for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.type === tp) state.board[r][c] = null;
+      }
+      break;
     case 'ed_cub': if (t) t.type = 'CUB'; break;
     case 'ed_dream':
       for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (state.board[r][c]?.color === opp && !['P','N','B','R','Q','K'].includes(state.board[r][c].type)) state.board[r][c].type = 'P';
       break;
+    case 'ed_draft': [2,3,4,5].forEach(c => { if (!state.board[homePawn][c]) state.board[homePawn][c] = createPiece('P', side); }); break;
+    case 'ed_emperor': state.effects.emperor[side] = true; break;
+    case 'ed_darkmagic': {
+      const mk = findKing(side);
+      if (mk) for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) {
+        if ((dr||dc) && inBounds(mk.r+dr, mk.c+dc) && !state.board[mk.r+dr][mk.c+dc]) { state.board[mk.r+dr][mk.c+dc] = createPiece('MONSTER', side); return; }
+      }
+      break;
+    }
+    case 'ed_caravan': {
+      let myC = 0, opC = 0;
+      const empties = [];
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        if (!state.board[r][c]) empties.push({r,c});
+        else if (state.board[r][c].color === side) myC++;
+        else if (state.board[r][c].color === opp) opC++;
+      }
+      empties.sort(() => Math.random() - 0.5);
+      while (myC < opC && empties.length) { const sq = empties.pop(); state.board[sq.r][sq.c] = createPiece('CAMEL', side); myC++; }
+      break;
+    }
     case 'ed_omega':
       for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
         const p = state.board[r][c];
@@ -1039,7 +1251,6 @@ function applyCardEffect(side, card, pos) {
       break;
   }
 }
-
 function runAiTurn() {
   if (state.gameOver || state.turn === state.humanSide) return;
   const side = state.turn;
@@ -1259,7 +1470,7 @@ function startGame() {
   document.getElementById('phaseBadge').textContent = state.gameMode.toUpperCase();
   const rb = document.getElementById('activeRuleBadge');
   rb.classList.remove('hidden');
-  rb.textContent = `RULE: ${RULES[state.activeRule].name}`;
+  rb.textContent = `RULE: ${RULES[state.activeRule].name} ?`;
   document.getElementById('subtitleText').textContent = `대전 중 · ${state.vsMode === 'ai' ? 'AI 대전' : '2인 로컬'}`;
 
   addLog(`대국이 시작되었습니다! 전역 규칙: [${RULES[state.activeRule].name}]`);
@@ -1288,14 +1499,42 @@ function showSingleCardInfo(id) {
   const c = ALL_CARDS.find(x => x.id === id);
   if (!c) return;
   document.getElementById('infoModalTitle').textContent = `${c.icon} ${c.name} (${c.phase})`;
-  document.getElementById('infoModalBody').innerHTML = `<div class="wiki-item"><strong>유형:</strong> ${c.type} / <strong>등급:</strong> ${c.rarity}<br><br>${c.desc}</div>`;
+  let html = `<div class="wiki-item"><strong>유형:</strong> ${c.type} / <strong>등급:</strong> ${c.rarity}<br><br>${c.desc}</div>`;
+
+  const relatedPieces = Object.entries(PIECES).filter(([key, p]) => {
+    if (['P', 'N', 'B', 'R', 'Q', 'K'].includes(key)) return false;
+    return c.name.includes(p.name) || c.desc.includes(p.name);
+  });
+
+  if (relatedPieces.length > 0) {
+    html += `<div style="font-size:12px; font-weight:900; color:#4b5563; margin-top:4px;">📌 관련 변형 기물 정보</div>`;
+    html += relatedPieces.map(([key, p]) => `
+      <div class="wiki-item" style="background:#fefce8; border-color:#ca8a04; display:flex; gap:10px; align-items:center;">
+        <div style="font-size:30px; min-width:38px; text-align:center;">${p.iconW}</div>
+        <div>
+          <strong>${p.name}</strong> <span style="color:#6b7280; font-size:11px;">(기물 가치: ${p.val}점)</span><br>
+          <span style="font-size:12px;">${p.desc}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('infoModalBody').innerHTML = html;
   document.getElementById('infoModal').classList.add('open');
 }
 
 function showActiveRuleInfo() {
-  const r = RULES[state.activeRule];
-  document.getElementById('infoModalTitle').textContent = `전역 규칙: ${r.name}`;
-  document.getElementById('infoModalBody').innerHTML = `<div class="wiki-item">${r.desc}</div>`;
+  const r = RULES[state.activeRule] || RULES.none;
+  document.getElementById('infoModalTitle').textContent = `📜 전역 규칙: ${r.name}`;
+  document.getElementById('infoModalBody').innerHTML = `
+    <div class="wiki-item" style="background:#f5f3ff; border-color:#7c3aed;">
+      <strong>[활성화된 규칙] ${r.name}</strong><br><br>${r.desc}
+    </div>
+    <div style="font-size:12px; font-weight:900; color:#4b5563; margin-top:4px;">📖 전체 전역 규칙 도감 (${Object.keys(RULES).length - 1}종)</div>
+    ${Object.entries(RULES).filter(([k]) => k !== 'none').map(([k, v]) => `
+      <div class="wiki-item"><strong>${v.name}:</strong> ${v.desc}</div>
+    `).join('')}
+  `;
   document.getElementById('infoModal').classList.add('open');
 }
 
